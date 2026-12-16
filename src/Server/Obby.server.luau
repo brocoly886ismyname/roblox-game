@@ -108,10 +108,14 @@ end
 
 local function makeKill(part)
 	part.Touched:Connect(function(hit)
-		local _, humanoid = getPlayerAndHumanoid(hit)
-		if humanoid then
-			humanoid.Health = 0
+		local player, humanoid = getPlayerAndHumanoid(hit)
+		if not humanoid then
+			return
 		end
+		if player and os.clock() < (player:GetAttribute("ProtectedUntil") or 0) then
+			return
+		end
+		humanoid.Health = 0
 	end)
 	return part
 end
@@ -236,7 +240,6 @@ local ocean = makePart(
 )
 ocean.Transparency = 0.15
 ocean.CanCollide = false
-makeKill(ocean)
 local sun = makePart(
 	"Sun",
 	Vector3.new(110, 110, 110),
@@ -891,8 +894,10 @@ local function setupPlayer(player)
 	player:SetAttribute("Message", "Climb all 100 levels to the crown!")
 	player:SetAttribute("MessageAt", os.clock())
 
-	player.CharacterAdded:Connect(function(character)
+	local function onCharacterAdded(character)
+		player:SetAttribute("ProtectedUntil", os.clock() + 5)
 		local root = character:WaitForChild("HumanoidRootPart", 5)
+		local humanoid = character:WaitForChild("Humanoid", 5)
 		if not root then
 			return
 		end
@@ -900,14 +905,22 @@ local function setupPlayer(player)
 		local stage = stageValue.Value
 		local target = checkpoints[stage] or checkpoints[1]
 		root.AssemblyLinearVelocity = Vector3.zero
-		root.CFrame = target
+		root.CFrame = target + Vector3.new(0, 1, 0)
+		if humanoid then
+			humanoid.Health = humanoid.MaxHealth
+		end
+		player:SetAttribute("ProtectedUntil", os.clock() + 5)
 		if player:GetAttribute("OwnsCarpet") then
 			giveTool(player, "carpet")
 		end
 		if player:GetAttribute("OwnsCoil") then
 			giveTool(player, "coil")
 		end
-	end)
+	end
+	player.CharacterAdded:Connect(onCharacterAdded)
+	if player.Character then
+		task.spawn(onCharacterAdded, player.Character)
+	end
 end
 
 Players.PlayerAdded:Connect(setupPlayer)
@@ -929,7 +942,8 @@ task.spawn(function()
 			local stageValue = leaderstats and leaderstats:FindFirstChild("Stage")
 			local checkpoint = stageValue and checkpoints[stageValue.Value]
 			if root and humanoid and humanoid.Health > 0 and checkpoint then
-				if root.Position.Y < math.max(checkpoint.Position.Y - 32, 9) then
+				local protected = os.clock() < (player:GetAttribute("ProtectedUntil") or 0)
+				if not protected and root.Position.Y < math.max(checkpoint.Position.Y - 32, 9) then
 					humanoid.Health = 0
 				end
 			end
