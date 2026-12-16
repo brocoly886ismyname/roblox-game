@@ -826,6 +826,41 @@ end
 
 
 
+
+-- Owner-only test command: type /resetitems in chat to remove owned shop items
+local OWNER_NAMES = {
+	brocoly643 = true,
+	tartus = true,
+}
+local function watchResetCommand(player)
+	player.Chatted:Connect(function(message)
+		if not OWNER_NAMES[player.Name] then
+			return
+		end
+		if string.lower(message) ~= "/resetitems" then
+			return
+		end
+		player:SetAttribute("OwnsCarpet", false)
+		player:SetAttribute("OwnsCoil", false)
+		saveOwnership(player)
+		for _, container in ipairs({ player:FindFirstChild("Backpack"), player.Character }) do
+			if container then
+				for _, toolName in ipairs({ "RainbowCarpet", "SpeedCoil" }) do
+					local tool = container:FindFirstChild(toolName)
+					if tool then
+						tool:Destroy()
+					end
+				end
+			end
+		end
+		setMessage(player, "Shop items reset! You can buy them again.")
+	end)
+end
+for _, player in ipairs(Players:GetPlayers()) do
+	watchResetCommand(player)
+end
+Players.PlayerAdded:Connect(watchResetCommand)
+
 -- Player setup: leaderstats, respawning at checkpoints
 local function setupPlayer(player)
 	local leaderstats = Instance.new("Folder")
