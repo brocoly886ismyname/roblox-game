@@ -7,9 +7,20 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local COURSE_Y = 14
 local TOTAL_STAGES = 20
+
+-- ===== SHOP CONFIG =====
+-- Create these as Developer Products in the Creator Dashboard
+-- (your game -> Monetization -> Developer Products), then paste the
+-- product IDs here. While an ID is 0, the item is free in Studio
+-- so you can test it. Suggested prices: Carpet 149 Robux, Coil 79 Robux.
+local CARPET_PRODUCT_ID = 0
+local COIL_PRODUCT_ID = 0
 
 -- Sky / lighting mood
 Lighting.ClockTime = 14
@@ -867,6 +878,21 @@ winPad.Touched:Connect(function(hit)
 			stageValue.Value = 1
 		end
 		player:SetAttribute("Won", false)
+	player:SetAttribute("OwnsCarpet", false)
+	player:SetAttribute("OwnsCoil", false)
+	if shopStore then
+		local ok, data = pcall(function()
+			return shopStore:GetAsync("player_" .. player.UserId)
+		end)
+		if ok and type(data) == "table" then
+			if data.carpet then
+				player:SetAttribute("OwnsCarpet", true)
+			end
+			if data.coil then
+				player:SetAttribute("OwnsCoil", true)
+			end
+		end
+	end
 		player:SetAttribute("RunStart", os.time())
 		player:SetAttribute("FinishAt", 0)
 		local character = player.Character
@@ -878,6 +904,186 @@ winPad.Touched:Connect(function(hit)
 		setMessage(player, "New run - beat your time!")
 	end)
 end)
+
+-- ===== SHOP: Rainbow Flying Carpet + Speed Coil (Robux) =====
+local shopRemote = Instance.new("RemoteEvent")
+shopRemote.Name = "ShopPurchase"
+shopRemote.Parent = ReplicatedStorage
+
+local shopStore = nil
+pcall(function()
+	shopStore = DataStoreService:GetDataStore("NeonSkyObbyShop_v1")
+end)
+
+local function makeCarpetTool()
+	local tool = Instance.new("Tool")
+	tool.Name = "RainbowCarpet"
+	tool.ToolTip = "Rainbow Flying Carpet - click to fly!"
+	tool.RequiresHandle = true
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(4, 0.3, 6)
+	handle.Color = Color3.fromRGB(150, 80, 255)
+	handle.Material = Enum.Material.Neon
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = tool
+	local stripeColors = {
+		Color3.fromRGB(255, 80, 80),
+		Color3.fromRGB(255, 165, 0),
+		Color3.fromRGB(255, 230, 0),
+		Color3.fromRGB(80, 255, 120),
+		Color3.fromRGB(80, 160, 255),
+	}
+	for i, color in ipairs(stripeColors) do
+		local stripe = Instance.new("Part")
+		stripe.Name = "Stripe"
+		stripe.Size = Vector3.new(4.05, 0.34, 1.1)
+		stripe.Color = color
+		stripe.Material = Enum.Material.Neon
+		stripe.CanCollide = false
+		stripe.Massless = true
+		stripe.CFrame = handle.CFrame * CFrame.new(0, 0.02, -2.4 + i * 1.15)
+		stripe.Parent = tool
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = handle
+		weld.Part1 = stripe
+		weld.Parent = stripe
+	end
+	return tool
+end
+
+local function makeCoilTool()
+	local tool = Instance.new("Tool")
+	tool.Name = "SpeedCoil"
+	tool.ToolTip = "Speed Coil - run super fast!"
+	tool.RequiresHandle = true
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Shape = Enum.PartType.Cylinder
+	handle.Size = Vector3.new(1.6, 1.4, 1.4)
+	handle.Color = Color3.fromRGB(60, 255, 140)
+	handle.Material = Enum.Material.Neon
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = tool
+	for i = 1, 3 do
+		local ring = Instance.new("Part")
+		ring.Name = "Ring"
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Size = Vector3.new(0.35, 1.9, 1.9)
+		ring.Color = Color3.fromRGB(0, 220, 255)
+		ring.Material = Enum.Material.Neon
+		ring.CanCollide = false
+		ring.Massless = true
+		ring.CFrame = handle.CFrame * CFrame.new(-0.5 + i * 0.35, 0, 0)
+		ring.Parent = tool
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = handle
+		weld.Part1 = ring
+		weld.Parent = ring
+	end
+	tool.Equipped:Connect(function()
+		local character = tool.Parent
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.WalkSpeed = 36
+		end
+	end)
+	tool.Unequipped:Connect(function()
+		local player = Players:GetPlayerFromCharacter(tool.Parent)
+		local character = player and player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.WalkSpeed = 16
+		end
+	end)
+	return tool
+end
+
+local function playerHasTool(player, toolName)
+	local backpack = player:FindFirstChild("Backpack")
+	if backpack and backpack:FindFirstChild(toolName) then
+		return true
+	end
+	local character = player.Character
+	if character and character:FindFirstChild(toolName) then
+		return true
+	end
+	return false
+end
+
+local function giveTool(player, item)
+	local toolName = (item == "carpet") and "RainbowCarpet" or "SpeedCoil"
+	if playerHasTool(player, toolName) then
+		return
+	end
+	local backpack = player:WaitForChild("Backpack", 5)
+	if not backpack then
+		return
+	end
+	local tool = (item == "carpet") and makeCarpetTool() or makeCoilTool()
+	tool.Parent = backpack
+end
+
+local function saveOwnership(player)
+	if not shopStore then
+		return
+	end
+	pcall(function()
+		shopStore:SetAsync("player_" .. player.UserId, {
+			carpet = player:GetAttribute("OwnsCarpet") == true,
+			coil = player:GetAttribute("OwnsCoil") == true,
+		})
+	end)
+end
+
+local function grantItem(player, item)
+	if item == "carpet" then
+		player:SetAttribute("OwnsCarpet", true)
+		setMessage(player, "Rainbow Flying Carpet unlocked! Equip it and click to fly!")
+	else
+		player:SetAttribute("OwnsCoil", true)
+		setMessage(player, "Speed Coil unlocked! Equip it to run fast!")
+	end
+	giveTool(player, item)
+	saveOwnership(player)
+end
+
+shopRemote.OnServerEvent:Connect(function(player, item)
+	if item ~= "carpet" and item ~= "coil" then
+		return
+	end
+	local owned = (item == "carpet" and player:GetAttribute("OwnsCarpet"))
+		or (item == "coil" and player:GetAttribute("OwnsCoil"))
+	if owned then
+		setMessage(player, "You already own that!")
+		return
+	end
+	local productId = (item == "carpet") and CARPET_PRODUCT_ID or COIL_PRODUCT_ID
+	if productId == 0 or RunService:IsStudio() then
+		-- Test mode: no Robux product set up yet, grant for free in Studio
+		grantItem(player, item)
+	else
+		MarketplaceService:PromptProductPurchase(player, productId)
+	end
+end)
+
+MarketplaceService.ProcessReceipt = function(receiptInfo)
+	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if receiptInfo.ProductId == CARPET_PRODUCT_ID and CARPET_PRODUCT_ID ~= 0 then
+		grantItem(player, "carpet")
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	elseif receiptInfo.ProductId == COIL_PRODUCT_ID and COIL_PRODUCT_ID ~= 0 then
+		grantItem(player, "coil")
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
 
 -- Player setup: leaderstats, respawning at checkpoints
 local function setupPlayer(player)
@@ -908,6 +1114,12 @@ local function setupPlayer(player)
 		local target = checkpoints[stage] or checkpoints[1]
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.CFrame = target
+		if player:GetAttribute("OwnsCarpet") then
+			giveTool(player, "carpet")
+		end
+		if player:GetAttribute("OwnsCoil") then
+			giveTool(player, "coil")
+		end
 	end)
 end
 

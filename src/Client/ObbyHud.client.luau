@@ -99,3 +99,322 @@ local function refreshMessage()
 end
 player:GetAttributeChangedSignal("Message"):Connect(refreshMessage)
 refreshMessage()
+
+
+-- ===== SHOP GUI =====
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local shopRemote = ReplicatedStorage:WaitForChild("ShopPurchase")
+
+local shopButton = Instance.new("TextButton")
+shopButton.Name = "ShopButton"
+shopButton.Position = UDim2.new(1, -130, 0, 14)
+shopButton.Size = UDim2.fromOffset(116, 48)
+shopButton.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+shopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+shopButton.Font = Enum.Font.GothamBlack
+shopButton.TextSize = 24
+shopButton.Text = "SHOP"
+local shopCorner = Instance.new("UICorner")
+shopCorner.CornerRadius = UDim.new(0, 12)
+shopCorner.Parent = shopButton
+shopButton.Parent = gui
+
+local shopPanel = Instance.new("Frame")
+shopPanel.Name = "ShopPanel"
+shopPanel.Position = UDim2.new(0.5, -230, 0.5, -190)
+shopPanel.Size = UDim2.fromOffset(460, 380)
+shopPanel.BackgroundColor3 = Color3.fromRGB(25, 25, 55)
+shopPanel.BackgroundTransparency = 0.08
+shopPanel.Visible = false
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 18)
+panelCorner.Parent = shopPanel
+shopPanel.Parent = gui
+
+local shopTitle = Instance.new("TextLabel")
+shopTitle.Position = UDim2.fromOffset(0, 12)
+shopTitle.Size = UDim2.new(1, 0, 0, 48)
+shopTitle.BackgroundTransparency = 1
+shopTitle.Text = "MAGIC SHOP"
+shopTitle.Font = Enum.Font.GothamBlack
+shopTitle.TextSize = 34
+shopTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
+shopTitle.Parent = shopPanel
+
+local closeButton = Instance.new("TextButton")
+closeButton.Position = UDim2.new(1, -52, 0, 10)
+closeButton.Size = UDim2.fromOffset(42, 42)
+closeButton.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+closeButton.Text = "X"
+closeButton.Font = Enum.Font.GothamBlack
+closeButton.TextSize = 22
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 10)
+closeCorner.Parent = closeButton
+closeButton.Parent = shopPanel
+closeButton.MouseButton1Click:Connect(function()
+	shopPanel.Visible = false
+end)
+shopButton.MouseButton1Click:Connect(function()
+	shopPanel.Visible = not shopPanel.Visible
+end)
+
+local function makeShopRow(yOffset, title, description, priceText, item, ownedAttribute)
+	local row = Instance.new("Frame")
+	row.Position = UDim2.fromOffset(24, yOffset)
+	row.Size = UDim2.fromOffset(412, 128)
+	row.BackgroundColor3 = Color3.fromRGB(45, 45, 85)
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 14)
+	rowCorner.Parent = row
+	row.Parent = shopPanel
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Position = UDim2.fromOffset(16, 10)
+	nameLabel.Size = UDim2.fromOffset(260, 36)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Text = title
+	nameLabel.Font = Enum.Font.GothamBlack
+	nameLabel.TextSize = 24
+	nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Parent = row
+	local descLabel = Instance.new("TextLabel")
+	descLabel.Position = UDim2.fromOffset(16, 50)
+	descLabel.Size = UDim2.fromOffset(260, 64)
+	descLabel.BackgroundTransparency = 1
+	descLabel.Text = description
+	descLabel.Font = Enum.Font.Gotham
+	descLabel.TextSize = 17
+	descLabel.TextColor3 = Color3.fromRGB(200, 215, 255)
+	descLabel.TextXAlignment = Enum.TextXAlignment.Left
+	descLabel.TextYAlignment = Enum.TextYAlignment.Top
+	descLabel.TextWrapped = true
+	descLabel.Parent = row
+	local buyButton = Instance.new("TextButton")
+	buyButton.Position = UDim2.fromOffset(286, 34)
+	buyButton.Size = UDim2.fromOffset(110, 60)
+	buyButton.BackgroundColor3 = Color3.fromRGB(60, 210, 90)
+	buyButton.Text = priceText
+	buyButton.Font = Enum.Font.GothamBlack
+	buyButton.TextSize = 20
+	buyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	buyButton.TextWrapped = true
+	local buyCorner = Instance.new("UICorner")
+	buyCorner.CornerRadius = UDim.new(0, 12)
+	buyCorner.Parent = buyButton
+	buyButton.Parent = row
+	local function refreshOwned()
+		if player:GetAttribute(ownedAttribute) then
+			buyButton.Text = "OWNED"
+			buyButton.BackgroundColor3 = Color3.fromRGB(120, 120, 140)
+		end
+	end
+	player:GetAttributeChangedSignal(ownedAttribute):Connect(refreshOwned)
+	refreshOwned()
+	buyButton.MouseButton1Click:Connect(function()
+		if not player:GetAttribute(ownedAttribute) then
+			shopRemote:FireServer(item)
+		end
+	end)
+end
+
+makeShopRow(
+	76,
+	"Rainbow Flying Carpet",
+	"Fly anywhere with a rainbow trail! Equip it, click to take off. WASD to move, Space up, Shift down.",
+	"149 Robux",
+	"carpet",
+	"OwnsCarpet"
+)
+makeShopRow(
+	220,
+	"Speed Coil",
+	"Run super fast and zoom through the stages. Equip it to activate.",
+	"79 Robux",
+	"coil",
+	"OwnsCoil"
+)
+
+-- ===== RAINBOW CARPET FLIGHT =====
+local flying = false
+local flightVelocity = nil
+local visualCarpet = nil
+
+local function stopFlying()
+	flying = false
+	if flightVelocity then
+		flightVelocity:Destroy()
+		flightVelocity = nil
+	end
+	if visualCarpet then
+		visualCarpet:Destroy()
+		visualCarpet = nil
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.AutoRotate = true
+		humanoid.PlatformStand = false
+	end
+end
+
+local function startFlying(tool)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		return
+	end
+	flying = true
+	humanoid.AutoRotate = false
+	humanoid.PlatformStand = true
+	local attachment = root:FindFirstChild("RootAttachment")
+	if not attachment then
+		attachment = Instance.new("Attachment")
+		attachment.Name = "RootAttachment"
+		attachment.Parent = root
+	end
+	flightVelocity = Instance.new("LinearVelocity")
+	flightVelocity.Attachment0 = attachment
+	flightVelocity.MaxForce = 100000
+	flightVelocity.VectorVelocity = Vector3.zero
+	flightVelocity.Parent = root
+	-- Visual carpet under your feet with a rainbow trail
+	visualCarpet = Instance.new("Model")
+	visualCarpet.Name = "VisualCarpet"
+	local base = Instance.new("Part")
+	base.Name = "CarpetBase"
+	base.Size = Vector3.new(4.4, 0.3, 6.4)
+	base.Color = Color3.fromRGB(150, 80, 255)
+	base.Material = Enum.Material.Neon
+	base.CanCollide = false
+	base.Massless = true
+	base.CFrame = root.CFrame * CFrame.new(0, -3.1, 0)
+	base.Parent = visualCarpet
+	local stripeColors = {
+		Color3.fromRGB(255, 80, 80),
+		Color3.fromRGB(255, 165, 0),
+		Color3.fromRGB(255, 230, 0),
+		Color3.fromRGB(80, 255, 120),
+		Color3.fromRGB(80, 160, 255),
+	}
+	for i, color in ipairs(stripeColors) do
+		local stripe = Instance.new("Part")
+		stripe.Size = Vector3.new(4.45, 0.34, 1.2)
+		stripe.Color = color
+		stripe.Material = Enum.Material.Neon
+		stripe.CanCollide = false
+		stripe.Massless = true
+		stripe.CFrame = base.CFrame * CFrame.new(0, 0.02, -2.6 + i * 1.25)
+		stripe.Parent = visualCarpet
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = base
+		weld.Part1 = stripe
+		weld.Parent = stripe
+	end
+	local trailAttachment0 = Instance.new("Attachment")
+	trailAttachment0.Position = Vector3.new(-2, 0, 3.2)
+	trailAttachment0.Parent = base
+	local trailAttachment1 = Instance.new("Attachment")
+	trailAttachment1.Position = Vector3.new(2, 0, 3.2)
+	trailAttachment1.Parent = base
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = trailAttachment0
+	trail.Attachment1 = trailAttachment1
+	trail.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+		ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 230, 0)),
+		ColorSequenceKeypoint.new(0.7, Color3.fromRGB(80, 255, 120)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 100, 255)),
+	})
+	trail.Lifetime = 0.7
+	trail.Parent = base
+	local rootWeld = Instance.new("WeldConstraint")
+	rootWeld.Part0 = root
+	rootWeld.Part1 = base
+	rootWeld.Parent = base
+	visualCarpet.Parent = workspace
+	local handle = tool:FindFirstChild("Handle")
+	if handle then
+		handle.Transparency = 1
+	end
+	messageLabel.Text = "Flying! WASD move, Space up, Shift down, click to land"
+	messageLabel.TextTransparency = 0
+end
+
+local function watchCarpet(tool)
+	if tool.Name ~= "RainbowCarpet" then
+		return
+	end
+	tool.Activated:Connect(function()
+		if flying then
+			stopFlying()
+			local handle = tool:FindFirstChild("Handle")
+			if handle then
+				handle.Transparency = 0
+			end
+		else
+			startFlying(tool)
+		end
+	end)
+	tool.Unequipped:Connect(function()
+		if flying then
+			stopFlying()
+		end
+		local handle = tool:FindFirstChild("Handle")
+		if handle then
+			handle.Transparency = 0
+		end
+	end)
+end
+
+local backpack = player:WaitForChild("Backpack")
+backpack.ChildAdded:Connect(watchCarpet)
+for _, child in ipairs(backpack:GetChildren()) do
+	watchCarpet(child)
+end
+player.CharacterAdded:Connect(function(character)
+	stopFlying()
+	character.ChildAdded:Connect(watchCarpet)
+end)
+if player.Character then
+	player.Character.ChildAdded:Connect(watchCarpet)
+end
+
+RunService.RenderStepped:Connect(function()
+	if not flying or not flightVelocity then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local move = Vector3.zero
+	local look = camera.CFrame.LookVector
+	local right = camera.CFrame.RightVector
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+		move += look
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+		move -= look
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+		move += right
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+		move -= right
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+		move += Vector3.yAxis
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+		move -= Vector3.yAxis
+	end
+	if move.Magnitude > 0 then
+		move = move.Unit
+	end
+	flightVelocity.VectorVelocity = move * 55
+end)
