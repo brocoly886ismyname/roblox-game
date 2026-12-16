@@ -461,6 +461,126 @@ for stage = 1, TOTAL_STAGES do
 	end
 end
 
+
+-- ===== Map decorations: themed props for every zone =====
+local function propPart(name, size, position, color, material, shape)
+	local part = makePart(name, size, CFrame.new(position), color, material)
+	if shape then
+		part.Shape = shape
+	end
+	part.CanCollide = false
+	return part
+end
+
+local function addTree(pos, leafColor)
+	propPart("TreeTrunk", Vector3.new(1.4, 6, 1.4), pos + Vector3.new(0, 3, 0),
+		Color3.fromRGB(110, 75, 45), Enum.Material.Wood)
+	propPart("TreeLeaves", Vector3.new(7, 7, 7), pos + Vector3.new(0, 9, 0),
+		leafColor, Enum.Material.Grass, Enum.PartType.Ball)
+end
+
+local function addProp(zone, pos)
+	if zone == 1 then -- Candy Clouds: lollipops
+		propPart("LollipopStick", Vector3.new(0.7, 8, 0.7), pos + Vector3.new(0, 4, 0),
+			Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic)
+		propPart("Lollipop", Vector3.new(5.5, 5.5, 1), pos + Vector3.new(0, 10, 0),
+			Color3.fromRGB(255, 90, 180), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif zone == 2 then -- Lava Peaks: glowing rocks
+		propPart("LavaRock", Vector3.new(6, 5, 6), pos + Vector3.new(0, 2, 0),
+			Color3.fromRGB(70, 60, 65), Enum.Material.Slate, Enum.PartType.Ball)
+		propPart("LavaGlow", Vector3.new(3, 2, 3), pos + Vector3.new(0, 5, 0),
+			Color3.fromRGB(255, 100, 0), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif zone == 3 then -- Ocean Breeze: palm trees
+		propPart("PalmTrunk", Vector3.new(1.2, 9, 1.2), pos + Vector3.new(0, 4.5, 0),
+			Color3.fromRGB(160, 120, 80), Enum.Material.Wood)
+		propPart("PalmLeaves", Vector3.new(9, 2.5, 9), pos + Vector3.new(0, 10, 0),
+			Color3.fromRGB(60, 200, 110), Enum.Material.Grass, Enum.PartType.Ball)
+	elseif zone == 4 then -- Jungle Canopy
+		addTree(pos, Color3.fromRGB(40, 170, 80))
+	elseif zone == 5 then -- Desert Dunes: cactus
+		propPart("Cactus", Vector3.new(2, 8, 2), pos + Vector3.new(0, 4, 0),
+			Color3.fromRGB(70, 180, 90), Enum.Material.SmoothPlastic)
+		propPart("CactusArm", Vector3.new(1.2, 3.5, 1.2), pos + Vector3.new(1.8, 5.5, 0),
+			Color3.fromRGB(70, 180, 90), Enum.Material.SmoothPlastic)
+		propPart("CactusFlower", Vector3.new(1.6, 1.6, 1.6), pos + Vector3.new(0, 8.6, 0),
+			Color3.fromRGB(255, 120, 180), Enum.Material.Neon, Enum.PartType.Ball)
+	elseif zone == 6 then -- Ice Kingdom: snowy pines
+		propPart("PineTrunk", Vector3.new(1.2, 4, 1.2), pos + Vector3.new(0, 2, 0),
+			Color3.fromRGB(100, 70, 45), Enum.Material.Wood)
+		propPart("PineLeaves", Vector3.new(6.5, 9, 6.5), pos + Vector3.new(0, 8, 0),
+			Color3.fromRGB(90, 190, 170), Enum.Material.Grass, Enum.PartType.Ball)
+		propPart("PineSnow", Vector3.new(4, 3, 4), pos + Vector3.new(0, 12, 0),
+			Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	elseif zone == 7 then -- Neon City: glowing mini buildings
+		propPart("NeonBuilding", Vector3.new(6, 14, 6), pos + Vector3.new(0, 7, 0),
+			Color3.fromRGB(45, 45, 80), Enum.Material.SmoothPlastic)
+		propPart("NeonRoof", Vector3.new(6.6, 1, 6.6), pos + Vector3.new(0, 14.5, 0),
+			Color3.fromRGB(0, 230, 255), Enum.Material.Neon)
+		propPart("NeonWindow", Vector3.new(4, 8, 0.4), pos + Vector3.new(0, 7, 3.1),
+			Color3.fromRGB(255, 220, 120), Enum.Material.Neon)
+	elseif zone == 8 then -- Rainbow Realm: mini rainbow arches
+		local archColors = {
+			Color3.fromRGB(255, 80, 80),
+			Color3.fromRGB(255, 200, 0),
+			Color3.fromRGB(80, 255, 120),
+			Color3.fromRGB(80, 160, 255),
+		}
+		for band, color in ipairs(archColors) do
+			local radius = 8 - band * 1.1
+			for step = 0, 8 do
+				local angle = math.rad(step * 22.5)
+				propPart("MiniRainbow", Vector3.new(1.4, 1.4, 1.4),
+					pos + Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, 0),
+					color, Enum.Material.Neon, Enum.PartType.Ball)
+			end
+		end
+	elseif zone == 9 then -- Volcano Core: mini volcanoes
+		propPart("Volcano", Vector3.new(9, 8, 9), pos + Vector3.new(0, 3, 0),
+			Color3.fromRGB(90, 70, 70), Enum.Material.Slate, Enum.PartType.Ball)
+		propPart("VolcanoTop", Vector3.new(4, 2, 4), pos + Vector3.new(0, 7.5, 0),
+			Color3.fromRGB(255, 90, 0), Enum.Material.Neon, Enum.PartType.Ball)
+	else -- Space Station: planets with rings
+		propPart("Planet", Vector3.new(7, 7, 7), pos + Vector3.new(0, 8, 0),
+			Color3.fromRGB(150, 170, 255), Enum.Material.Neon, Enum.PartType.Ball)
+		for step = 0, 11 do
+			local angle = math.rad(step * 30)
+			propPart("PlanetRing", Vector3.new(1.2, 0.5, 1.2),
+				pos + Vector3.new(math.cos(angle) * 6, 8 + math.sin(angle) * 1.6, math.sin(angle) * 3),
+				Color3.fromRGB(255, 220, 150), Enum.Material.Neon)
+		end
+	end
+end
+
+for stage = 1, TOTAL_STAGES, 2 do
+	local pos = positions[stage]
+	local nextPos = positions[stage + 1]
+	local direction = nextPos - pos
+	local flat = Vector3.new(direction.X, 0, direction.Z).Unit
+	local side = Vector3.new(-flat.Z, 0, flat.X)
+	local sideSign = ((stage / 2) % 2 == 0) and 1 or -1
+	-- Floating island underside beneath each checkpoint
+	local underside = propPart(
+		"CheckpointIsland",
+		Vector3.new(13, 8, 13),
+		pos + Vector3.new(0, -4.5, 0),
+		Color3.fromRGB(130, 100, 75),
+		Enum.Material.Slate,
+		Enum.PartType.Ball
+	)
+	underside.CanCollide = false
+	addProp(zoneOf(stage), pos + side * sideSign * 13 + Vector3.new(0, -1, 0))
+	-- Glowing lanterns guiding the path
+	local lantern = propPart(
+		"Lantern",
+		Vector3.new(1.3, 1.3, 1.3),
+		pos + side * -sideSign * 8 + Vector3.new(0, 4.5, 0),
+		stageColor(stage),
+		Enum.Material.Neon,
+		Enum.PartType.Ball
+	)
+	lantern.CanCollide = false
+end
+
 local grantItem -- defined in the shop section below
 
 -- ===== Crown finish at the top =====
