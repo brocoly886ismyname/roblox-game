@@ -349,7 +349,6 @@ local function startFlying(tool)
 	end
 	flying = true
 	humanoid.AutoRotate = false
-	humanoid.PlatformStand = true
 	local attachment = root:FindFirstChild("RootAttachment")
 	if not attachment then
 		attachment = Instance.new("Attachment")
@@ -478,38 +477,38 @@ RunService.RenderStepped:Connect(function(deltaTime)
 	if not camera then
 		return
 	end
-	local move = Vector3.zero
 	local look = camera.CFrame.LookVector
 	local right = camera.CFrame.RightVector
-	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-		move += look
+	-- MoveDirection works with WASD and the mobile joystick
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local move = humanoid and humanoid.MoveDirection or Vector3.zero
+	local vertical = 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) or (humanoid and humanoid.Jump) then
+		vertical += 1
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-		move -= look
+	if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+		or UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		vertical -= 1
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-		move += right
+	local targetVelocity = move * 62 + Vector3.yAxis * vertical * 42
+	if vertical == 0 then
+		-- Gentle hover bob so the carpet feels alive
+		targetVelocity += Vector3.yAxis * math.sin(os.clock() * 2.2) * 1.6
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-		move -= right
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-		move += Vector3.yAxis
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
-		move -= Vector3.yAxis
-	end
-	if move.Magnitude > 0 then
-		move = move.Unit
-	end
-	local targetVelocity = move * 58
-	local blend = 1 - math.exp(-deltaTime * 5.5)
+	local blend = 1 - math.exp(-deltaTime * 4.2)
 	smoothedVelocity = smoothedVelocity:Lerp(targetVelocity, blend)
 	flightVelocity.VectorVelocity = smoothedVelocity
 	if flightOrientation then
 		local flatLook = Vector3.new(look.X, 0, look.Z)
 		if flatLook.Magnitude > 0.01 then
+			-- Lean into the movement: pitch forward, roll sideways
+			local forwardSpeed = smoothedVelocity:Dot(flatLook.Unit)
+			local sideSpeed = smoothedVelocity:Dot(right)
+			local pitch = math.clamp(forwardSpeed / 62, -1, 1) * 0.32
+			local roll = math.clamp(-sideSpeed / 62, -1, 1) * 0.28
 			flightOrientation.CFrame = CFrame.lookAt(Vector3.zero, flatLook)
+				* CFrame.Angles(pitch, 0, roll)
 		end
 	end
 end)
@@ -524,7 +523,7 @@ local function watchCoil(tool)
 		local camera = workspace.CurrentCamera
 		if camera then
 			TweenService:Create(camera, TweenInfo.new(0.45, Enum.EasingStyle.Sine), {
-				FieldOfView = 84,
+				FieldOfView = 88,
 			}):Play()
 		end
 	end)

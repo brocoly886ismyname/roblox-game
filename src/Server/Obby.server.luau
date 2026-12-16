@@ -709,12 +709,13 @@ local function makeCoilTool()
 	tool.ToolTip = "Speed Coil - run super fast!"
 	tool.RequiresHandle = false
 	local equipped = false
+	local equippedHumanoid = nil
 	local function rampSpeed(humanoid, target)
 		task.spawn(function()
-			while humanoid.Parent and math.abs(humanoid.WalkSpeed - target) > 0.6 do
-				local step = (target - humanoid.WalkSpeed) * 0.18
+			while humanoid.Parent and math.abs(humanoid.WalkSpeed - target) > 0.4 do
+				local step = (target - humanoid.WalkSpeed) * 0.22
 				humanoid.WalkSpeed += step
-				task.wait(0.03)
+				task.wait(0.02)
 			end
 			if humanoid.Parent then
 				humanoid.WalkSpeed = target
@@ -725,16 +726,20 @@ local function makeCoilTool()
 		equipped = true
 		local character = tool.Parent
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		equippedHumanoid = humanoid
 		if humanoid then
-			rampSpeed(humanoid, 38)
+			humanoid.UseJumpPower = true
+			humanoid.JumpPower = 68
+			rampSpeed(humanoid, 42)
 		end
 	end)
 	tool.Unequipped:Connect(function()
 		equipped = false
-		local player = Players:GetPlayerFromCharacter(tool.Parent)
-		local character = player and player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid and not equipped then
+		-- tool.Parent is the Backpack now, so use the humanoid captured on equip
+		local humanoid = equippedHumanoid
+		equippedHumanoid = nil
+		if humanoid and humanoid.Parent and not equipped then
+			humanoid.JumpPower = 50
 			rampSpeed(humanoid, 16)
 		end
 	end)
@@ -801,10 +806,10 @@ shopRemote.OnServerEvent:Connect(function(player, item)
 		return
 	end
 	local productId = (item == "carpet") and CARPET_PRODUCT_ID or COIL_PRODUCT_ID
-	if productId == 0 or RunService:IsStudio() then
-		-- Test mode: no Robux product set up yet, grant for free in Studio
-		grantItem(player, item)
+	if productId == 0 then
+		setMessage(player, "Shop is not ready yet!")
 	else
+		-- Always ask for Robux (Studio shows a simulated test purchase)
 		MarketplaceService:PromptProductPurchase(player, productId)
 	end
 end)
@@ -895,7 +900,15 @@ local function setupPlayer(player)
 	player:SetAttribute("Message", "Climb all 100 levels to the crown!")
 	player:SetAttribute("MessageAt", os.clock())
 
+	local firstSpawn = true
 	local function onCharacterAdded(character)
+		if firstSpawn then
+			firstSpawn = false
+		elseif not player:GetAttribute("Won") then
+			-- Timer resets when you respawn, so every try is a fresh run
+			player:SetAttribute("RunStart", os.time())
+			player:SetAttribute("FinishAt", 0)
+		end
 		player:SetAttribute("ProtectedUntil", os.clock() + 5)
 		local root = character:WaitForChild("HumanoidRootPart", 5)
 		local humanoid = character:WaitForChild("Humanoid", 5)
