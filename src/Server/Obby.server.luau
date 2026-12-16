@@ -590,6 +590,8 @@ for stage = 1, TOTAL_STAGES do
 	end
 end
 
+local grantItem -- defined in the shop section below
+
 -- ===== Crown finish at the top =====
 local finishPos = positions[TOTAL_STAGES + 1]
 local finishPlatform = makePart(
@@ -785,7 +787,7 @@ local function saveOwnership(player)
 	end)
 end
 
-local function grantItem(player, item)
+grantItem = function(player, item)
 	if item == "carpet" then
 		player:SetAttribute("OwnsCarpet", true)
 		setMessage(player, "Rainbow Flying Carpet unlocked! Equip it and click to fly!")
