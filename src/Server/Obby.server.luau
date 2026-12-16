@@ -1075,4 +1075,194 @@ for i = 1, 60 do
 end
 
 
+
+-- ===== Extra background: giant rainbow, aurora, balloons, birds =====
+local function bgPart(name, size, position, color, material, shape)
+	local part = makePart(name, size, CFrame.new(position), color, material)
+	if shape then
+		part.Shape = shape
+	end
+	part.CanCollide = false
+	return part
+end
+
+-- Giant rainbow arching over the whole mountain
+local giantRainbowColors = {
+	Color3.fromRGB(255, 80, 80),
+	Color3.fromRGB(255, 165, 0),
+	Color3.fromRGB(255, 230, 0),
+	Color3.fromRGB(80, 255, 120),
+	Color3.fromRGB(80, 160, 255),
+	Color3.fromRGB(180, 100, 255),
+}
+for band, color in ipairs(giantRainbowColors) do
+	local radius = 430 - band * 16
+	for step = 0, 36 do
+		local angle = math.rad(step * 5)
+		local segment = bgPart(
+			"GiantRainbow",
+			Vector3.new(34, 15, 6),
+			Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius - 30, 520),
+			color,
+			Enum.Material.Neon
+		)
+		segment.Transparency = 0.18
+		segment.CFrame = segment.CFrame * CFrame.Angles(0, 0, angle + math.rad(90))
+	end
+	task.wait()
+end
+
+-- Aurora ribbons high in the sky
+for ribbon = 1, 3 do
+	for step = 0, 28 do
+		local x = -560 + step * 40
+		local y = topY + 150 + ribbon * 45 + math.sin(step * 0.55 + ribbon) * 26
+		local segment = bgPart(
+			"Aurora",
+			Vector3.new(44, 20, 2),
+			Vector3.new(x, y, -480 - ribbon * 60),
+			(ribbon == 1 and Color3.fromRGB(90, 255, 190))
+				or (ribbon == 2 and Color3.fromRGB(140, 160, 255))
+				or Color3.fromRGB(255, 150, 230),
+			Enum.Material.Neon
+		)
+		segment.Transparency = 0.55
+		segment.CFrame = segment.CFrame * CFrame.Angles(0, 0, math.cos(step * 0.55 + ribbon) * 0.35)
+	end
+	task.wait()
+end
+
+-- Hot air balloons drifting around the mountain
+local balloonColors = {
+	Color3.fromRGB(255, 90, 120),
+	Color3.fromRGB(255, 180, 60),
+	Color3.fromRGB(90, 200, 255),
+	Color3.fromRGB(160, 255, 140),
+	Color3.fromRGB(200, 140, 255),
+	Color3.fromRGB(255, 120, 80),
+}
+for i = 1, 12 do
+	local angle = i * 1.35
+	local radius = 300 + (i % 3) * 70
+	local balloonY = 70 + i * 26
+	local balloonPos = Vector3.new(math.cos(angle) * radius, balloonY, math.sin(angle) * radius)
+	local balloon = bgPart(
+		"Balloon",
+		Vector3.new(22, 26, 22),
+		balloonPos,
+		balloonColors[(i % #balloonColors) + 1],
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	local stripe = bgPart(
+		"BalloonStripe",
+		Vector3.new(23, 7, 23),
+		balloonPos,
+		Color3.fromRGB(255, 255, 255),
+		Enum.Material.SmoothPlastic,
+		Enum.PartType.Ball
+	)
+	stripe.Transparency = 0.25
+	local basket = bgPart(
+		"BalloonBasket",
+		Vector3.new(7, 6, 7),
+		balloonPos + Vector3.new(0, -19, 0),
+		Color3.fromRGB(150, 105, 65),
+		Enum.Material.Wood
+	)
+	local startY = balloonY
+	local phase = i * 0.9
+	RunService.Heartbeat:Connect(function()
+		local bob = math.sin(os.clock() * 0.45 + phase) * 4
+		balloon.Position = Vector3.new(balloonPos.X, startY + bob, balloonPos.Z)
+		stripe.Position = balloon.Position
+		basket.Position = balloon.Position + Vector3.new(0, -19, 0)
+	end)
+	task.wait()
+end
+
+-- Bird flocks circling the mountain
+for flock = 1, 4 do
+	local birds = {}
+	for birdIndex = 1, 6 do
+		local bird = bgPart(
+			"Bird",
+			Vector3.new(3.4, 0.5, 1.1),
+			Vector3.new(0, 200 + flock * 45, 0),
+			Color3.fromRGB(45, 50, 80),
+			Enum.Material.SmoothPlastic
+		)
+		table.insert(birds, bird)
+	end
+	local flockRadius = 210 + flock * 35
+	local flockHeight = 170 + flock * 55
+	local flockSpeed = 0.05 + flock * 0.012
+	RunService.Heartbeat:Connect(function()
+		local baseAngle = os.clock() * flockSpeed + flock * 1.7
+		for birdIndex, bird in ipairs(birds) do
+			local angle = baseAngle + birdIndex * 0.09
+			local flap = math.sin(os.clock() * 9 + birdIndex) * 0.5
+			bird.CFrame = CFrame.new(
+				math.cos(angle) * flockRadius,
+				flockHeight + math.sin(birdIndex * 2.1) * 5,
+				math.sin(angle) * flockRadius
+			) * CFrame.Angles(0, -angle, flap)
+		end
+	end)
+end
+
+-- Cloud rings hugging the mountain at different heights
+for ring = 1, 5 do
+	local ringY = 55 + ring * 58
+	local ringRadius = 255 - ring * 22
+	for step = 0, 17 do
+		local angle = math.rad(step * 20 + ring * 9)
+		local cloud = bgPart(
+			"MountainCloud",
+			Vector3.new(46, 9, 26),
+			Vector3.new(math.cos(angle) * ringRadius, ringY, 250 + math.sin(angle) * ringRadius * 0.55),
+			Color3.fromRGB(255, 255, 255),
+			Enum.Material.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+		cloud.Transparency = 0.3
+	end
+	task.wait()
+end
+
+-- Waterfall pouring from the snowy peak
+local peakWaterfall = bgPart(
+	"PeakWaterfall",
+	Vector3.new(16, 250, 2),
+	Vector3.new(60, 175, 268),
+	Color3.fromRGB(130, 215, 255),
+	Enum.Material.Neon
+)
+peakWaterfall.Transparency = 0.4
+local waterfallFoam = bgPart(
+	"WaterfallFoam",
+	Vector3.new(52, 10, 30),
+	Vector3.new(60, 48, 268),
+	Color3.fromRGB(255, 255, 255),
+	Enum.Material.SmoothPlastic,
+	Enum.PartType.Ball
+)
+waterfallFoam.Transparency = 0.35
+
+-- Distant castles on the horizon
+for _, castleData in ipairs({
+	{ x = -520, z = 260, color = Color3.fromRGB(190, 180, 225) },
+	{ x = 540, z = 210, color = Color3.fromRGB(225, 195, 215) },
+}) do
+	bgPart("FarCastle", Vector3.new(70, 95, 60),
+		Vector3.new(castleData.x, 48, castleData.z), castleData.color, Enum.Material.Brick)
+	for _, towerOffset in ipairs({ -42, 42 }) do
+		bgPart("FarCastleTower", Vector3.new(26, 145, 26),
+			Vector3.new(castleData.x + towerOffset, 72, castleData.z), castleData.color, Enum.Material.Brick)
+		bgPart("FarCastleRoof", Vector3.new(34, 34, 34),
+			Vector3.new(castleData.x + towerOffset, 158, castleData.z),
+			Color3.fromRGB(255, 90, 160), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	end
+end
+
 print("Rainbow Mountain Obby loaded: " .. TOTAL_STAGES .. " levels")
