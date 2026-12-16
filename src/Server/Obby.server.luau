@@ -20,8 +20,8 @@ local HEIGHT_PER_STAGE = 3.4
 -- (your game -> Monetization -> Developer Products), set both to
 -- 20 Robux, then paste the product IDs here. While an ID is 0,
 -- the item is free in Studio so you can test it.
-local CARPET_PRODUCT_ID = 0
-local COIL_PRODUCT_ID = 0
+local CARPET_PRODUCT_ID = 3746744496
+local COIL_PRODUCT_ID = 3746744796
 
 Lighting.ClockTime = 14.5
 Lighting.Brightness = 2
