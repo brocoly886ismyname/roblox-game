@@ -56,7 +56,7 @@ local stageValue = leaderstats:WaitForChild("Stage")
 local winsValue = leaderstats:WaitForChild("Wins")
 
 local function refreshStage()
-	stageLabel.Text = "STAGE " .. stageValue.Value .. " / 20   Wins: " .. winsValue.Value
+	stageLabel.Text = "STAGE " .. stageValue.Value .. " / 100   Wins: " .. winsValue.Value
 end
 stageValue.Changed:Connect(refreshStage)
 winsValue.Changed:Connect(refreshStage)
@@ -311,6 +311,8 @@ makeShopRow(
 -- ===== RAINBOW CARPET FLIGHT =====
 local flying = false
 local flightVelocity = nil
+local flightOrientation = nil
+local smoothedVelocity = Vector3.zero
 local visualCarpet = nil
 
 local function stopFlying()
@@ -319,6 +321,11 @@ local function stopFlying()
 		flightVelocity:Destroy()
 		flightVelocity = nil
 	end
+	if flightOrientation then
+		flightOrientation:Destroy()
+		flightOrientation = nil
+	end
+	smoothedVelocity = Vector3.zero
 	if visualCarpet then
 		visualCarpet:Destroy()
 		visualCarpet = nil
@@ -352,6 +359,13 @@ local function startFlying(tool)
 	flightVelocity.MaxForce = 100000
 	flightVelocity.VectorVelocity = Vector3.zero
 	flightVelocity.Parent = root
+	flightOrientation = Instance.new("AlignOrientation")
+	flightOrientation.Attachment0 = attachment
+	flightOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	flightOrientation.MaxTorque = 100000
+	flightOrientation.Responsiveness = 14
+	flightOrientation.Parent = root
+	smoothedVelocity = Vector3.zero
 	-- Visual carpet under your feet with a rainbow trail
 	visualCarpet = Instance.new("Model")
 	visualCarpet.Name = "VisualCarpet"
@@ -454,7 +468,7 @@ if player.Character then
 	player.Character.ChildAdded:Connect(watchCarpet)
 end
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(deltaTime)
 	if not flying or not flightVelocity then
 		return
 	end
@@ -486,7 +500,47 @@ RunService.RenderStepped:Connect(function()
 	if move.Magnitude > 0 then
 		move = move.Unit
 	end
-	flightVelocity.VectorVelocity = move * 55
+	local targetVelocity = move * 58
+	local blend = 1 - math.exp(-deltaTime * 5.5)
+	smoothedVelocity = smoothedVelocity:Lerp(targetVelocity, blend)
+	flightVelocity.VectorVelocity = smoothedVelocity
+	if flightOrientation then
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		if flatLook.Magnitude > 0.01 then
+			flightOrientation.CFrame = CFrame.lookAt(Vector3.zero, flatLook)
+		end
+	end
+end)
+
+-- Speed coil camera kick (smooth FOV while equipped)
+local TweenService = game:GetService("TweenService")
+local function watchCoil(tool)
+	if tool.Name ~= "SpeedCoil" then
+		return
+	end
+	tool.Equipped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if camera then
+			TweenService:Create(camera, TweenInfo.new(0.45, Enum.EasingStyle.Sine), {
+				FieldOfView = 84,
+			}):Play()
+		end
+	end)
+	tool.Unequipped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if camera then
+			TweenService:Create(camera, TweenInfo.new(0.45, Enum.EasingStyle.Sine), {
+				FieldOfView = 70,
+			}):Play()
+		end
+	end)
+end
+backpack.ChildAdded:Connect(watchCoil)
+for _, child in ipairs(backpack:GetChildren()) do
+	watchCoil(child)
+end
+player.CharacterAdded:Connect(function(character)
+	character.ChildAdded:Connect(watchCoil)
 end)
 
 
