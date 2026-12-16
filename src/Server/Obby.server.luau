@@ -18,7 +18,7 @@ local TOTAL_STAGES = 20
 -- Create these as Developer Products in the Creator Dashboard
 -- (your game -> Monetization -> Developer Products), then paste the
 -- product IDs here. While an ID is 0, the item is free in Studio
--- so you can test it. Suggested prices: Carpet 149 Robux, Coil 79 Robux.
+-- so you can test it. Set both Developer Products to 20 Robux each.
 local CARPET_PRODUCT_ID = 0
 local COIL_PRODUCT_ID = 0
 

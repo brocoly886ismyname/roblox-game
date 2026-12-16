@@ -109,8 +109,8 @@ local shopRemote = ReplicatedStorage:WaitForChild("ShopPurchase")
 
 local shopButton = Instance.new("TextButton")
 shopButton.Name = "ShopButton"
-shopButton.Position = UDim2.new(1, -130, 0, 14)
-shopButton.Size = UDim2.fromOffset(116, 48)
+shopButton.Position = UDim2.new(0, 14, 0.5, -90)
+shopButton.Size = UDim2.fromOffset(120, 58)
 shopButton.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
 shopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 shopButton.Font = Enum.Font.GothamBlack
@@ -225,7 +225,7 @@ makeShopRow(
 	76,
 	"Rainbow Flying Carpet",
 	"Fly anywhere with a rainbow trail! Equip it, click to take off. WASD to move, Space up, Shift down.",
-	"149 Robux",
+	"20 Robux",
 	"carpet",
 	"OwnsCarpet"
 )
@@ -233,7 +233,7 @@ makeShopRow(
 	220,
 	"Speed Coil",
 	"Run super fast and zoom through the stages. Equip it to activate.",
-	"79 Robux",
+	"20 Robux",
 	"coil",
 	"OwnsCoil"
 )
@@ -417,4 +417,56 @@ RunService.RenderStepped:Connect(function()
 		move = move.Unit
 	end
 	flightVelocity.VectorVelocity = move * 55
+end)
+
+
+-- ===== BACKGROUND MUSIC (calm, Grow-a-Garden style) =====
+-- Gentle licensed tracks from Roblox's Creator Store (APM Music).
+local musicPlaylist = {
+	"rbxassetid://1846088038", -- Morning Mood (calm, farm-like)
+	"rbxassetid://1835719190", -- French Piano
+	"rbxassetid://1843403987", -- Happy Song
+}
+local musicSound = Instance.new("Sound")
+musicSound.Name = "BackgroundMusic"
+musicSound.Volume = 0.32
+musicSound.Looped = false
+musicSound.Parent = gui
+local musicIndex = 1
+local musicOn = true
+local function playNextTrack()
+	if not musicOn then
+		return
+	end
+	musicSound.SoundId = musicPlaylist[musicIndex]
+	musicSound:Play()
+	musicIndex = (musicIndex % #musicPlaylist) + 1
+end
+musicSound.Ended:Connect(playNextTrack)
+playNextTrack()
+
+local musicButton = Instance.new("TextButton")
+musicButton.Name = "MusicButton"
+musicButton.Position = UDim2.new(0, 14, 0.5, -20)
+musicButton.Size = UDim2.fromOffset(120, 52)
+musicButton.BackgroundColor3 = Color3.fromRGB(90, 200, 120)
+musicButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+musicButton.Font = Enum.Font.GothamBlack
+musicButton.TextSize = 19
+musicButton.Text = "MUSIC ON"
+local musicCorner = Instance.new("UICorner")
+musicCorner.CornerRadius = UDim.new(0, 12)
+musicCorner.Parent = musicButton
+musicButton.Parent = gui
+musicButton.MouseButton1Click:Connect(function()
+	musicOn = not musicOn
+	if musicOn then
+		musicButton.Text = "MUSIC ON"
+		musicButton.BackgroundColor3 = Color3.fromRGB(90, 200, 120)
+		playNextTrack()
+	else
+		musicButton.Text = "MUSIC OFF"
+		musicButton.BackgroundColor3 = Color3.fromRGB(130, 130, 145)
+		musicSound:Stop()
+	end
 end)
