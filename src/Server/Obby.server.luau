@@ -183,160 +183,6 @@ local function facingCFrame(position, target)
 	return CFrame.lookAt(position, flatTarget)
 end
 
--- Giant mountain backdrop behind the switchback path
-local mountain = makePart(
-	"Mountain",
-	Vector3.new(620, 460, 340),
-	CFrame.new(0, 95, 430),
-	Color3.fromRGB(100, 118, 168),
-	Enum.Material.Slate
-)
-mountain.Shape = Enum.PartType.Ball
-mountain.CanCollide = false
-local snowCap = makePart(
-	"MountainSnow",
-	Vector3.new(230, 150, 190),
-	CFrame.new(0, 285, 415),
-	Color3.fromRGB(255, 255, 255),
-	Enum.Material.SmoothPlastic
-)
-snowCap.Shape = Enum.PartType.Ball
-snowCap.CanCollide = false
-for i = 1, 8 do
-	local sideMountain = makePart(
-		"SideMountain",
-		Vector3.new(240, 210 + (i % 3) * 60, 200),
-		CFrame.new(-420 + i * 105, 55, 330 + (i % 2) * 90),
-		Color3.fromRGB(110, 128, 178),
-		Enum.Material.Slate
-	)
-	sideMountain.Shape = Enum.PartType.Ball
-	sideMountain.CanCollide = false
-end
--- Glowing zone gates at the start of each row
-for zone = 1, 10 do
-	local gateY = START_Y + (zone - 1) * 31
-	local gateZ = (zone - 1) * 44 - 198
-	local gateX = ((zone - 1) % 2 == 0) and -175 or 175
-	for _, yOffset in ipairs({ 0, 14 }) do
-		local beam = makePart(
-			"ZoneGate",
-			Vector3.new(2, 2, 30),
-			CFrame.new(gateX, gateY + 6 + yOffset, gateZ),
-			zoneColors[zone],
-			Enum.Material.Neon
-		)
-		beam.CanCollide = false
-	end
-end
-
--- Ocean far below and a glowing sun
-local ocean = makePart(
-	"Ocean",
-	Vector3.new(1600, 1, 1600),
-	CFrame.new(0, 0.5, 0),
-	Color3.fromRGB(30, 140, 220),
-	Enum.Material.SmoothPlastic
-)
-ocean.Transparency = 0.15
-ocean.CanCollide = false
-local sun = makePart(
-	"Sun",
-	Vector3.new(110, 110, 110),
-	CFrame.new(650, topY + 180, -650),
-	Color3.fromRGB(255, 232, 125),
-	Enum.Material.Neon
-)
-sun.Shape = Enum.PartType.Ball
-sun.CanCollide = false
-local moon = makePart(
-	"Moon",
-	Vector3.new(55, 55, 55),
-	CFrame.new(-620, topY + 90, 560),
-	Color3.fromRGB(235, 240, 255),
-	Enum.Material.Neon
-)
-moon.Shape = Enum.PartType.Ball
-moon.CanCollide = false
-
--- Floating islands, clouds and stars all the way up
-for i = 1, 42 do
-	local angle = i * 2.4
-	local radius = 265 + (i % 4) * 35
-	local islandY = 10 + i * (topY / 42)
-	local islandPos = Vector3.new(math.cos(angle) * radius, islandY, math.sin(angle) * radius)
-	local island = makePart(
-		"FloatingIsland",
-		Vector3.new(30, 7, 30),
-		CFrame.new(islandPos),
-		Color3.fromRGB(90, 200, 100),
-		Enum.Material.Grass
-	)
-	island.Shape = Enum.PartType.Ball
-	island.CanCollide = false
-	local underside = makePart(
-		"IslandUnderside",
-		Vector3.new(17, 17, 17),
-		CFrame.new(islandPos + Vector3.new(0, -9, 0)),
-		Color3.fromRGB(130, 95, 70),
-		Enum.Material.Slate
-	)
-	underside.Shape = Enum.PartType.Ball
-	underside.CanCollide = false
-	local trunk = makePart(
-		"TreeTrunk",
-		Vector3.new(2, 9, 2),
-		CFrame.new(islandPos + Vector3.new(5, 6, -4)),
-		Color3.fromRGB(110, 75, 45),
-		Enum.Material.Wood
-	)
-	trunk.CanCollide = false
-	local leaves = makePart(
-		"TreeLeaves",
-		Vector3.new(11, 11, 11),
-		CFrame.new(islandPos + Vector3.new(5, 14, -4)),
-		zoneColors[(i % 10) + 1],
-		Enum.Material.Grass
-	)
-	leaves.Shape = Enum.PartType.Ball
-	leaves.CanCollide = false
-	local waterfall = makePart(
-		"Waterfall",
-		Vector3.new(4, 34, 1),
-		CFrame.new(islandPos + Vector3.new(-12, -16, 0)),
-		Color3.fromRGB(120, 210, 255),
-		Enum.Material.Neon
-	)
-	waterfall.Transparency = 0.45
-	waterfall.CanCollide = false
-end
-for i = 1, 70 do
-	local angle = i * 1.7
-	local radius = 235 + (i % 5) * 30
-	local cloud = makePart(
-		"Cloud",
-		Vector3.new(20, 4, 12),
-		CFrame.new(math.cos(angle) * radius, 6 + i * (topY / 66), math.sin(angle) * radius),
-		Color3.fromRGB(255, 255, 255),
-		Enum.Material.SmoothPlastic
-	)
-	cloud.Shape = Enum.PartType.Ball
-	cloud.Transparency = 0.35
-	cloud.CanCollide = false
-end
-for i = 1, 60 do
-	local angle = i * 2.9
-	local star = makePart(
-		"Star",
-		Vector3.new(1.4, 1.4, 1.4),
-		CFrame.new(math.cos(angle) * 300, topY * 0.55 + i * 6, math.sin(angle) * 300)
-			* CFrame.Angles(math.rad(45), math.rad(45), 0),
-		zoneColors[(i % 10) + 1],
-		Enum.Material.Neon
-	)
-	star.CanCollide = false
-end
-
 -- ===== Checkpoints and gimmicks =====
 local function makeCheckpoint(stage, position, nextPosition)
 	local color = stageColor(stage)
@@ -950,5 +796,163 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- Giant mountain backdrop behind the switchback path
+local mountain = makePart(
+	"Mountain",
+	Vector3.new(620, 460, 340),
+	CFrame.new(0, 95, 430),
+	Color3.fromRGB(100, 118, 168),
+	Enum.Material.Slate
+)
+mountain.Shape = Enum.PartType.Ball
+mountain.CanCollide = false
+local snowCap = makePart(
+	"MountainSnow",
+	Vector3.new(230, 150, 190),
+	CFrame.new(0, 285, 415),
+	Color3.fromRGB(255, 255, 255),
+	Enum.Material.SmoothPlastic
+)
+snowCap.Shape = Enum.PartType.Ball
+snowCap.CanCollide = false
+for i = 1, 8 do
+	local sideMountain = makePart(
+		"SideMountain",
+		Vector3.new(240, 210 + (i % 3) * 60, 200),
+		CFrame.new(-420 + i * 105, 55, 330 + (i % 2) * 90),
+		Color3.fromRGB(110, 128, 178),
+		Enum.Material.Slate
+	)
+	sideMountain.Shape = Enum.PartType.Ball
+	sideMountain.CanCollide = false
+end
+-- Glowing zone gates at the start of each row
+for zone = 1, 10 do
+	local gateY = START_Y + (zone - 1) * 31
+	local gateZ = (zone - 1) * 44 - 198
+	local gateX = ((zone - 1) % 2 == 0) and -175 or 175
+	for _, yOffset in ipairs({ 0, 14 }) do
+		local beam = makePart(
+			"ZoneGate",
+			Vector3.new(2, 2, 30),
+			CFrame.new(gateX, gateY + 6 + yOffset, gateZ),
+			zoneColors[zone],
+			Enum.Material.Neon
+		)
+		beam.CanCollide = false
+	end
+end
+
+-- Ocean far below and a glowing sun
+local ocean = makePart(
+	"Ocean",
+	Vector3.new(1600, 1, 1600),
+	CFrame.new(0, 0.5, 0),
+	Color3.fromRGB(30, 140, 220),
+	Enum.Material.SmoothPlastic
+)
+ocean.Transparency = 0.15
+ocean.CanCollide = false
+local sun = makePart(
+	"Sun",
+	Vector3.new(110, 110, 110),
+	CFrame.new(650, topY + 180, -650),
+	Color3.fromRGB(255, 232, 125),
+	Enum.Material.Neon
+)
+sun.Shape = Enum.PartType.Ball
+sun.CanCollide = false
+local moon = makePart(
+	"Moon",
+	Vector3.new(55, 55, 55),
+	CFrame.new(-620, topY + 90, 560),
+	Color3.fromRGB(235, 240, 255),
+	Enum.Material.Neon
+)
+moon.Shape = Enum.PartType.Ball
+moon.CanCollide = false
+
+-- Floating islands, clouds and stars all the way up
+for i = 1, 42 do
+	task.wait()
+	local angle = i * 2.4
+	local radius = 265 + (i % 4) * 35
+	local islandY = 10 + i * (topY / 42)
+	local islandPos = Vector3.new(math.cos(angle) * radius, islandY, math.sin(angle) * radius)
+	local island = makePart(
+		"FloatingIsland",
+		Vector3.new(30, 7, 30),
+		CFrame.new(islandPos),
+		Color3.fromRGB(90, 200, 100),
+		Enum.Material.Grass
+	)
+	island.Shape = Enum.PartType.Ball
+	island.CanCollide = false
+	local underside = makePart(
+		"IslandUnderside",
+		Vector3.new(17, 17, 17),
+		CFrame.new(islandPos + Vector3.new(0, -9, 0)),
+		Color3.fromRGB(130, 95, 70),
+		Enum.Material.Slate
+	)
+	underside.Shape = Enum.PartType.Ball
+	underside.CanCollide = false
+	local trunk = makePart(
+		"TreeTrunk",
+		Vector3.new(2, 9, 2),
+		CFrame.new(islandPos + Vector3.new(5, 6, -4)),
+		Color3.fromRGB(110, 75, 45),
+		Enum.Material.Wood
+	)
+	trunk.CanCollide = false
+	local leaves = makePart(
+		"TreeLeaves",
+		Vector3.new(11, 11, 11),
+		CFrame.new(islandPos + Vector3.new(5, 14, -4)),
+		zoneColors[(i % 10) + 1],
+		Enum.Material.Grass
+	)
+	leaves.Shape = Enum.PartType.Ball
+	leaves.CanCollide = false
+	local waterfall = makePart(
+		"Waterfall",
+		Vector3.new(4, 34, 1),
+		CFrame.new(islandPos + Vector3.new(-12, -16, 0)),
+		Color3.fromRGB(120, 210, 255),
+		Enum.Material.Neon
+	)
+	waterfall.Transparency = 0.45
+	waterfall.CanCollide = false
+end
+for i = 1, 70 do
+	task.wait()
+	local angle = i * 1.7
+	local radius = 235 + (i % 5) * 30
+	local cloud = makePart(
+		"Cloud",
+		Vector3.new(20, 4, 12),
+		CFrame.new(math.cos(angle) * radius, 6 + i * (topY / 66), math.sin(angle) * radius),
+		Color3.fromRGB(255, 255, 255),
+		Enum.Material.SmoothPlastic
+	)
+	cloud.Shape = Enum.PartType.Ball
+	cloud.Transparency = 0.35
+	cloud.CanCollide = false
+end
+for i = 1, 60 do
+	task.wait()
+	local angle = i * 2.9
+	local star = makePart(
+		"Star",
+		Vector3.new(1.4, 1.4, 1.4),
+		CFrame.new(math.cos(angle) * 300, topY * 0.55 + i * 6, math.sin(angle) * 300)
+			* CFrame.Angles(math.rad(45), math.rad(45), 0),
+		zoneColors[(i % 10) + 1],
+		Enum.Material.Neon
+	)
+	star.CanCollide = false
+end
+
 
 print("Rainbow Mountain Obby loaded: " .. TOTAL_STAGES .. " levels")

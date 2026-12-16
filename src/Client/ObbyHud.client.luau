@@ -51,16 +51,18 @@ local messageLabel = makeLabel(
 messageLabel.BackgroundTransparency = 1
 messageLabel.TextStrokeTransparency = 0.3
 
-local leaderstats = player:WaitForChild("leaderstats")
-local stageValue = leaderstats:WaitForChild("Stage")
-local winsValue = leaderstats:WaitForChild("Wins")
-
-local function refreshStage()
-	stageLabel.Text = "STAGE " .. stageValue.Value .. " / 100   Wins: " .. winsValue.Value
-end
-stageValue.Changed:Connect(refreshStage)
-winsValue.Changed:Connect(refreshStage)
-refreshStage()
+stageLabel.Text = "LEVEL 1 / 100"
+task.spawn(function()
+	local leaderstats = player:WaitForChild("leaderstats")
+	local stageValue = leaderstats:WaitForChild("Stage")
+	local winsValue = leaderstats:WaitForChild("Wins")
+	local function refreshStage()
+		stageLabel.Text = "LEVEL " .. stageValue.Value .. " / 100   Wins: " .. winsValue.Value
+	end
+	stageValue.Changed:Connect(refreshStage)
+	winsValue.Changed:Connect(refreshStage)
+	refreshStage()
+end)
 
 local function formatTime(totalSeconds)
 	local minutes = math.floor(totalSeconds / 60)
