@@ -470,7 +470,8 @@ for stage = 1, TOTAL_STAGES do
 	makeCheckpoint(stage, from, to)
 
 	local gimmick = stage % 10
-	local baseSize = 6.8 - 2.6 * ((stage - 1) / (TOTAL_STAGES - 1))
+	local difficulty = (stage - 1) / (TOTAL_STAGES - 1)
+	local baseSize = 7.2 - 4 * difficulty
 	local direction = (to - from)
 	local flatDirection = Vector3.new(direction.X, 0, direction.Z).Unit
 	local sideDirection = Vector3.new(-flatDirection.Z, 0, flatDirection.X)
@@ -482,6 +483,10 @@ for stage = 1, TOTAL_STAGES do
 	for step = 1, 3 do
 		local t = step / 4
 		local pos = from:Lerp(to, t)
+		if step ~= 2 then
+			local zigzag = (step == 1) and 1 or -1
+			pos += sideDirection * zigzag * difficulty * 4.5
+		end
 		local size = baseSize
 		if gimmick == 4 then
 			size = baseSize * 0.58
@@ -511,7 +516,7 @@ for stage = 1, TOTAL_STAGES do
 				while block.Parent do
 					block.Transparency = 0
 					block.CanCollide = true
-					task.wait(2.4)
+					task.wait(2.9 - difficulty * 1.5)
 					block.Transparency = 0.55
 					task.wait(0.6)
 					block.Transparency = 1
@@ -523,7 +528,7 @@ for stage = 1, TOTAL_STAGES do
 			-- Spinning kill bar
 			local bar = makePart(
 				"SpinnerBar",
-				Vector3.new(1.2, 1.2, 13),
+				Vector3.new(1.2, 1.2, 11 + difficulty * 6),
 				CFrame.new(pos + Vector3.new(0, 1.6, 0)),
 				Color3.fromRGB(255, 40, 40),
 				Enum.Material.Neon
@@ -532,7 +537,7 @@ for stage = 1, TOTAL_STAGES do
 			local center = bar.Position
 			local angle = stage
 			RunService.Heartbeat:Connect(function(deltaTime)
-				angle += deltaTime * 1.2
+				angle += deltaTime * (0.9 + difficulty * 1.3)
 				bar.CFrame = CFrame.new(center) * CFrame.Angles(0, angle, 0)
 			end)
 		elseif gimmick == 6 and step == 2 then
@@ -540,7 +545,7 @@ for stage = 1, TOTAL_STAGES do
 			local startCFrame = block.CFrame
 			local tween = TweenService:Create(
 				block,
-				TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				TweenInfo.new(2.7 - difficulty * 1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 				{ CFrame = startCFrame + sideDirection * 7 }
 			)
 			tween:Play()
@@ -562,10 +567,10 @@ for stage = 1, TOTAL_STAGES do
 				while laser.Parent do
 					laser.Transparency = 0.25
 					laser.CanTouch = true
-					task.wait(1.6)
+					task.wait(1.3 + difficulty * 1.1)
 					laser.Transparency = 0.9
 					laser.CanTouch = false
-					task.wait(1.1)
+					task.wait(1.4 - difficulty * 0.7)
 				end
 			end)
 		elseif gimmick == 9 and step ~= 2 then
@@ -658,7 +663,13 @@ winPad.Touched:Connect(function(hit)
 	if wins then
 		wins.Value += 1
 	end
-	setMessage(player, "YOU WIN! You climbed all 100 levels!")
+	local alreadyOwnedCoil = player:GetAttribute("OwnsCoil")
+	grantItem(player, "coil")
+	if alreadyOwnedCoil then
+		setMessage(player, "YOU WIN! You climbed all 100 levels!")
+	else
+		setMessage(player, "YOU WIN! Free Speed Coil unlocked!")
+	end
 	fireworks:Emit(220)
 	task.delay(6, function()
 		if not player.Parent then
