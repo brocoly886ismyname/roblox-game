@@ -56,7 +56,7 @@ local stageValue = leaderstats:WaitForChild("Stage")
 local winsValue = leaderstats:WaitForChild("Wins")
 
 local function refreshStage()
-	stageLabel.Text = "STAGE " .. stageValue.Value .. " / 12   Wins: " .. winsValue.Value
+	stageLabel.Text = "STAGE " .. stageValue.Value .. " / 20   Wins: " .. winsValue.Value
 end
 stageValue.Changed:Connect(refreshStage)
 winsValue.Changed:Connect(refreshStage)

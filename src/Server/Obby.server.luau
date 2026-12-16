@@ -1,5 +1,5 @@
 -- Neon Sky Obby
--- A 12-stage obstacle course built entirely from code.
+-- A 20-stage obstacle course built entirely from code.
 -- Every stage has a different gimmick: bounce pads, vanishing blocks,
 -- a spinner, speed pads, a moving ferry platform, blinking lasers and more.
 
@@ -9,7 +9,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local COURSE_Y = 14
-local TOTAL_STAGES = 12
+local TOTAL_STAGES = 20
 
 -- Sky / lighting mood
 Lighting.ClockTime = 14
@@ -39,6 +39,14 @@ local stageNames = {
 	"Ferry Crossing",
 	"Laser Gates",
 	"Rainbow Stairs",
+	"Moon Bounce",
+	"Ice Slides",
+	"Cannon Launch",
+	"Shrinking Path",
+	"Double Spinner",
+	"Sky Bridges",
+	"Volcano Hop",
+	"Final Climb",
 	"Crown Finish",
 }
 
@@ -54,6 +62,14 @@ local stageColors = {
 	Color3.fromRGB(0, 230, 210),
 	Color3.fromRGB(255, 60, 120),
 	Color3.fromRGB(150, 255, 90),
+	Color3.fromRGB(200, 220, 255),
+	Color3.fromRGB(160, 240, 255),
+	Color3.fromRGB(255, 120, 40),
+	Color3.fromRGB(255, 90, 200),
+	Color3.fromRGB(255, 60, 60),
+	Color3.fromRGB(120, 200, 255),
+	Color3.fromRGB(200, 70, 40),
+	Color3.fromRGB(255, 170, 60),
 	Color3.fromRGB(255, 200, 40),
 }
 
@@ -125,14 +141,14 @@ local function makeCheckpoint(stage, x, y)
 	local color = stageColors[stage]
 	local platform = makePart(
 		"Checkpoint" .. stage,
-		Vector3.new(12, 1, 12),
+		Vector3.new(14, 1, 14),
 		Vector3.new(x, y, 0),
 		color,
 		Enum.Material.SmoothPlastic
 	)
 	local pad = makePart(
 		"CheckpointPad" .. stage,
-		Vector3.new(6, 0.4, 6),
+		Vector3.new(7, 0.4, 7),
 		Vector3.new(x, y + 0.7, 0),
 		Color3.fromRGB(255, 255, 255),
 		Enum.Material.Neon
@@ -234,17 +250,26 @@ local function makeSpeedPad(x, z, y)
 end
 
 -- Lava floor far below the course
+local ocean = makePart(
+	"Ocean",
+	Vector3.new(1800, 1, 700),
+	Vector3.new(470, 0.5, 0),
+	Color3.fromRGB(30, 140, 220),
+	Enum.Material.SmoothPlastic
+)
+ocean.Transparency = 0.15
+ocean.CanCollide = false
 local lava = makePart(
 	"Lava",
-	Vector3.new(820, 1, 160),
-	Vector3.new(300, 4, 0),
+	Vector3.new(1250, 1, 170),
+	Vector3.new(470, 4, 0),
 	Color3.fromRGB(255, 90, 0),
 	Enum.Material.Neon
 )
 makeKill(lava)
 
 -- Decorative clouds and floating neon stars
-for i = 1, 26 do
+for i = 1, 48 do
 	local cloud = makePart(
 		"Cloud",
 		Vector3.new(14, 3, 8),
@@ -256,7 +281,7 @@ for i = 1, 26 do
 	cloud.Transparency = 0.35
 	cloud.CanCollide = false
 end
-for i = 1, 30 do
+for i = 1, 54 do
 	local star = makePart(
 		"Star",
 		Vector3.new(1.2, 1.2, 1.2),
@@ -268,9 +293,190 @@ for i = 1, 30 do
 	star.CFrame = star.CFrame * CFrame.Angles(math.rad(45), math.rad(45), 0)
 end
 
+-- ===== Background scenery: sky effects, mountains, islands, rainbows =====
+Lighting.FogColor = Color3.fromRGB(170, 215, 255)
+Lighting.FogStart = 300
+Lighting.FogEnd = 1400
+local atmosphere = Instance.new("Atmosphere")
+atmosphere.Density = 0.22
+atmosphere.Offset = 0.25
+atmosphere.Color = Color3.fromRGB(200, 230, 255)
+atmosphere.Decay = Color3.fromRGB(120, 170, 230)
+atmosphere.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = 0.55
+bloom.Size = 32
+bloom.Threshold = 0.85
+bloom.Parent = Lighting
+local sunRays = Instance.new("SunRaysEffect")
+sunRays.Intensity = 0.07
+sunRays.Spread = 0.7
+sunRays.Parent = Lighting
+local colorCorrection = Instance.new("ColorCorrectionEffect")
+colorCorrection.Saturation = 0.18
+colorCorrection.Contrast = 0.06
+colorCorrection.Parent = Lighting
+
+-- Giant glowing sun
+local sun = makePart(
+	"Sun",
+	Vector3.new(90, 90, 90),
+	Vector3.new(1150, 260, -420),
+	Color3.fromRGB(255, 230, 120),
+	Enum.Material.Neon
+)
+sun.Shape = Enum.PartType.Ball
+sun.CanCollide = false
+
+-- Mountain ranges on both sides of the course
+for i = 1, 22 do
+	for _, side in ipairs({ -1, 1 }) do
+		local height = 55 + (i % 5) * 18
+		local mountain = Instance.new("WedgePart")
+		mountain.Name = "Mountain"
+		mountain.Size = Vector3.new(90, height, 80)
+		mountain.Position = Vector3.new(-60 + i * 52, height / 2 - 4, side * (150 + (i % 3) * 35))
+		mountain.Color = Color3.fromRGB(95, 115, 165)
+		mountain.Material = Enum.Material.Slate
+		mountain.Anchored = true
+		mountain.CanCollide = false
+		mountain.CFrame = mountain.CFrame * CFrame.Angles(0, math.rad((i * 37) % 360), 0)
+		mountain.Parent = course
+		local snowCap = makePart(
+			"SnowCap",
+			Vector3.new(26, 10, 26),
+			Vector3.new(-60 + i * 52, height - 2, side * (150 + (i % 3) * 35)),
+			Color3.fromRGB(255, 255, 255),
+			Enum.Material.SmoothPlastic
+		)
+		snowCap.Shape = Enum.PartType.Ball
+		snowCap.CanCollide = false
+	end
+end
+
+-- Floating islands with trees and waterfalls
+for i = 1, 14 do
+	local islandX = 20 + i * 72
+	local islandZ = (i % 2 == 0) and -62 or 62
+	local islandY = 34 + (i % 4) * 9
+	local island = makePart(
+		"FloatingIsland",
+		Vector3.new(30, 7, 30),
+		Vector3.new(islandX, islandY, islandZ),
+		Color3.fromRGB(90, 200, 100),
+		Enum.Material.Grass
+	)
+	island.Shape = Enum.PartType.Ball
+	island.CanCollide = false
+	local underside = makePart(
+		"IslandUnderside",
+		Vector3.new(18, 16, 18),
+		Vector3.new(islandX, islandY - 9, islandZ),
+		Color3.fromRGB(130, 95, 70),
+		Enum.Material.Slate
+	)
+	underside.Shape = Enum.PartType.Ball
+	underside.CanCollide = false
+	local trunk = makePart(
+		"TreeTrunk",
+		Vector3.new(2, 9, 2),
+		Vector3.new(islandX + 5, islandY + 6, islandZ - 4),
+		Color3.fromRGB(110, 75, 45),
+		Enum.Material.Wood
+	)
+	trunk.CanCollide = false
+	local leaves = makePart(
+		"TreeLeaves",
+		Vector3.new(11, 11, 11),
+		Vector3.new(islandX + 5, islandY + 14, islandZ - 4),
+		Color3.fromRGB(50, 180, 80),
+		Enum.Material.Grass
+	)
+	leaves.Shape = Enum.PartType.Ball
+	leaves.CanCollide = false
+	local waterfall = makePart(
+		"Waterfall",
+		Vector3.new(4, islandY, 1),
+		Vector3.new(islandX - 12, islandY / 2 + 4, islandZ),
+		Color3.fromRGB(120, 210, 255),
+		Enum.Material.Neon
+	)
+	waterfall.Transparency = 0.45
+	waterfall.CanCollide = false
+end
+
+-- Rainbow arches over the course
+local rainbowColors = {
+	Color3.fromRGB(255, 80, 80),
+	Color3.fromRGB(255, 165, 0),
+	Color3.fromRGB(255, 230, 0),
+	Color3.fromRGB(80, 255, 120),
+	Color3.fromRGB(80, 160, 255),
+	Color3.fromRGB(180, 100, 255),
+}
+for _, archX in ipairs({ 170, 470, 770 }) do
+	for band = 1, 6 do
+		local radius = 42 - band * 2.2
+		for step = 0, 18 do
+			local angle = math.rad(step * 10)
+			local segment = makePart(
+				"Rainbow",
+				Vector3.new(1.6, 2.2, 5.5),
+				Vector3.new(
+					archX,
+					COURSE_Y + math.sin(angle) * radius,
+					math.cos(angle) * radius
+				),
+				rainbowColors[band],
+				Enum.Material.Neon
+			)
+			segment.Transparency = 0.15
+			segment.CanCollide = false
+			segment.CFrame = segment.CFrame * CFrame.Angles(angle, 0, 0)
+		end
+	end
+end
+
+-- Castle behind the finish line
+local castleX = 1035
+local castleBase = makePart(
+	"Castle",
+	Vector3.new(46, 60, 70),
+	Vector3.new(castleX, 34, 0),
+	Color3.fromRGB(215, 205, 235),
+	Enum.Material.Brick
+)
+castleBase.CanCollide = false
+for _, towerZ in ipairs({ -32, 32 }) do
+	local tower = makePart(
+		"CastleTower",
+		Vector3.new(18, 95, 18),
+		Vector3.new(castleX - 8, 48, towerZ),
+		Color3.fromRGB(200, 190, 225),
+		Enum.Material.Brick
+	)
+	tower.CanCollide = false
+	local roof = makePart(
+		"CastleRoof",
+		Vector3.new(24, 22, 24),
+		Vector3.new(castleX - 8, 106, towerZ),
+		Color3.fromRGB(255, 90, 160),
+		Enum.Material.SmoothPlastic
+	)
+	roof.Shape = Enum.PartType.Ball
+	roof.CanCollide = false
+end
+local castleSign = makeSign(
+	Vector3.new(castleX - 30, 92, 0),
+	"CROWN CASTLE",
+	Color3.fromRGB(255, 200, 40)
+)
+castleSign.CanCollide = false
+
+
 -- Start platform and spawn
 local startPlatform = platform(-14, 0, 16, 16, Color3.fromRGB(60, 60, 90))
-makeSign(Vector3.new(-14, COURSE_Y + 8, 0), "NEON SKY OBBY\n12 stages - good luck!", Color3.fromRGB(0, 200, 255))
+makeSign(Vector3.new(-14, COURSE_Y + 8, 0), "NEON SKY OBBY\n20 stages - good luck!", Color3.fromRGB(0, 200, 255))
 for _, descendant in ipairs(workspace:GetDescendants()) do
 	if descendant:IsA("SpawnLocation") then
 		descendant:Destroy()
@@ -461,18 +667,148 @@ end
 platform(x + 47, 0, 9, 9, stageColors[11], COURSE_Y + 21)
 x = x + 58
 
--- Stage 12: Crown Finish
+
+-- Stage 12: Moon Bounce (huge bounce to a high platform)
 makeCheckpoint(12, x, COURSE_Y + 21)
-platform(x + 13, 0, 14, 3, stageColors[12], COURSE_Y + 21)
-local finishPlatform = platform(x + 28, 0, 18, 18, Color3.fromRGB(255, 215, 0), COURSE_Y + 21)
+platform(x + 11, 0, 8, 8, stageColors[12], COURSE_Y + 21)
+makeBouncePad(x + 11, 0, COURSE_Y + 21, 24, 95)
+platform(x + 30, 0, 9, 9, stageColors[12], COURSE_Y + 30)
+platform(x + 42, 0, 8, 8, stageColors[12], COURSE_Y + 26)
+x = x + 53
+
+-- Stage 13: Ice Slides (slippery!)
+makeCheckpoint(13, x, COURSE_Y + 24)
+local ice = platform(x + 20, 0, 28, 11, stageColors[13], COURSE_Y + 24)
+ice.Material = Enum.Material.Ice
+ice.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.04, 0.2, 1, 1)
+for _, offset in ipairs({ 15, 24 }) do
+	local barrier = makePart(
+		"IceBarrier",
+		Vector3.new(1.5, 2.4, 7),
+		Vector3.new(x + offset, COURSE_Y + 25.7, (offset == 15) and -2 or 2),
+		Color3.fromRGB(220, 250, 255),
+		Enum.Material.Ice
+	)
+	barrier.CanCollide = true
+end
+x = x + 44
+
+-- Stage 14: Cannon Launch (fly through the rings)
+makeCheckpoint(14, x, COURSE_Y + 24)
+platform(x + 11, 0, 8, 8, stageColors[14], COURSE_Y + 24)
+makeBouncePad(x + 11, 0, COURSE_Y + 24, 52, 72)
+for _, ringX in ipairs({ x + 28, x + 42 }) do
+	for step = 0, 11 do
+		local angle = math.rad(step * 30)
+		local ringPart = makePart(
+			"Ring",
+			Vector3.new(1.2, 2.4, 2.4),
+			Vector3.new(ringX, COURSE_Y + 33 + math.sin(angle) * 6, math.cos(angle) * 6),
+			Color3.fromRGB(255, 200, 40),
+			Enum.Material.Neon
+		)
+		ringPart.CanCollide = false
+	end
+end
+platform(x + 58, 0, 14, 14, stageColors[14], COURSE_Y + 24)
+x = x + 72
+
+-- Stage 15: Shrinking Path
+makeCheckpoint(15, x, COURSE_Y + 24)
+local shrinkSizes = { 7, 6, 5, 4.2, 3.4, 2.7 }
+for i, size in ipairs(shrinkSizes) do
+	platform(x + 2 + i * 8, (i % 2 == 0) and 3 or -3, size, size, stageColors[15], COURSE_Y + 24)
+end
+x = x + 58
+
+-- Stage 16: Double Spinner
+makeCheckpoint(16, x, COURSE_Y + 24)
+platform(x + 24, 0, 36, 16, stageColors[16], COURSE_Y + 24)
+for i, barX in ipairs({ x + 16, x + 32 }) do
+	local bar = makePart(
+		"SpinnerBar" .. i,
+		Vector3.new(1.4, 1.4, 18),
+		Vector3.new(barX, COURSE_Y + 25.6, 0),
+		Color3.fromRGB(255, 40, 40),
+		Enum.Material.Neon
+	)
+	makeKill(bar)
+	local center = bar.Position
+	local angle = i * 1.7
+	local direction = (i == 1) and 1.25 or -1.25
+	RunService.Heartbeat:Connect(function(deltaTime)
+		angle += deltaTime * direction
+		bar.CFrame = CFrame.new(center) * CFrame.Angles(0, angle, 0)
+	end)
+end
+x = x + 50
+
+-- Stage 17: Sky Bridges
+makeCheckpoint(17, x, COURSE_Y + 24)
+platform(x + 16, -5, 20, 2.2, stageColors[17], COURSE_Y + 24)
+platform(x + 29, 0, 6, 12, stageColors[17], COURSE_Y + 24)
+platform(x + 42, 5, 20, 2.2, stageColors[17], COURSE_Y + 24)
+x = x + 59
+
+-- Stage 18: Volcano Hop (dodge the falling fireballs)
+makeCheckpoint(18, x, COURSE_Y + 24)
+platform(x + 22, 0, 32, 14, stageColors[18], COURSE_Y + 24)
+for i = 1, 3 do
+	local fireball = makePart(
+		"Fireball",
+		Vector3.new(3, 3, 3),
+		Vector3.new(x + 12 + i * 9, COURSE_Y + 44, (i % 2 == 0) and 3 or -3),
+		Color3.fromRGB(255, 110, 0),
+		Enum.Material.Neon
+	)
+	fireball.Shape = Enum.PartType.Ball
+	fireball.CanCollide = false
+	makeKill(fireball)
+	local topY = COURSE_Y + 44
+	local bottomY = COURSE_Y + 26
+	task.spawn(function()
+		task.wait(i * 0.55)
+		while fireball.Parent do
+			local fall = TweenService:Create(
+				fireball,
+				TweenInfo.new(1.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = Vector3.new(fireball.Position.X, bottomY, fireball.Position.Z) }
+			)
+			fall:Play()
+			fall.Completed:Wait()
+			fireball.Transparency = 1
+			fireball.CanTouch = false
+			task.wait(0.7)
+			fireball.Position = Vector3.new(fireball.Position.X, topY, fireball.Position.Z)
+			fireball.Transparency = 0
+			fireball.CanTouch = true
+			task.wait(0.4)
+		end
+	end)
+end
+x = x + 46
+
+-- Stage 19: Final Climb
+makeCheckpoint(19, x, COURSE_Y + 24)
+for i = 1, 5 do
+	platform(x + 3 + i * 6, (i % 2 == 0) and 3 or -3, 5, 5, stageColors[19], COURSE_Y + 24 + i * 2)
+end
+platform(x + 40, 0, 8, 8, stageColors[19], COURSE_Y + 34)
+makeBouncePad(x + 40, 0, COURSE_Y + 34, 18, 45)
+x = x + 52
+
+-- Stage 20: Crown Finish
+makeCheckpoint(20, x, COURSE_Y + 29)
+platform(x + 13, 0, 14, 3, stageColors[20], COURSE_Y + 29)
+local finishPlatform = platform(x + 28, 0, 22, 22, Color3.fromRGB(255, 215, 0), COURSE_Y + 29)
 finishPlatform.Material = Enum.Material.Neon
-makeSign(Vector3.new(x + 28, COURSE_Y + 30, 0), "YOU WIN!", Color3.fromRGB(255, 200, 40))
+makeSign(Vector3.new(x + 28, COURSE_Y + 38, 0), "YOU WIN!", Color3.fromRGB(255, 200, 40))
 -- Trophy pillars
 for _, zOffset in ipairs({ -7, 7 }) do
 	makePart(
 		"TrophyPillar",
 		Vector3.new(2, 10, 2),
-		Vector3.new(x + 35, COURSE_Y + 26, zOffset),
+		Vector3.new(x + 37, COURSE_Y + 34, zOffset),
 		Color3.fromRGB(255, 180, 0),
 		Enum.Material.Metal
 	)
@@ -480,7 +816,7 @@ end
 local crown = makePart(
 	"Crown",
 	Vector3.new(5, 3, 5),
-	Vector3.new(x + 35, COURSE_Y + 32.5, 0),
+	Vector3.new(x + 37, COURSE_Y + 40.5, 0),
 	Color3.fromRGB(255, 215, 0),
 	Enum.Material.Neon
 )
@@ -503,7 +839,7 @@ fireworks.Parent = crown
 local winPad = makePart(
 	"WinPad",
 	Vector3.new(8, 0.5, 8),
-	Vector3.new(x + 28, COURSE_Y + 21.8, 0),
+	Vector3.new(x + 28, COURSE_Y + 29.8, 0),
 	Color3.fromRGB(255, 255, 255),
 	Enum.Material.Neon
 )
@@ -559,7 +895,7 @@ local function setupPlayer(player)
 	player:SetAttribute("RunStart", os.time())
 	player:SetAttribute("FinishAt", 0)
 	player:SetAttribute("Won", false)
-	player:SetAttribute("Message", "Reach the crown at Stage 12!")
+	player:SetAttribute("Message", "Reach the crown at Stage 20!")
 	player:SetAttribute("MessageAt", os.clock())
 
 	player.CharacterAdded:Connect(function(character)
