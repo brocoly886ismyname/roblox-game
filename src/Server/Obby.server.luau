@@ -211,6 +211,7 @@ local ocean = makePart(
 )
 ocean.Transparency = 0.15
 ocean.CanCollide = false
+makeKill(ocean)
 local sun = makePart(
 	"Sun",
 	Vector3.new(110, 110, 110),
@@ -893,7 +894,7 @@ task.spawn(function()
 			local stageValue = leaderstats and leaderstats:FindFirstChild("Stage")
 			local checkpoint = stageValue and checkpoints[stageValue.Value]
 			if root and humanoid and humanoid.Health > 0 and checkpoint then
-				if root.Position.Y < checkpoint.Position.Y - 32 then
+				if root.Position.Y < math.max(checkpoint.Position.Y - 32, 9) then
 					humanoid.Health = 0
 				end
 			end
