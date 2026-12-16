@@ -171,9 +171,79 @@ local function makeShopRow(yOffset, title, description, priceText, item, ownedAt
 	rowCorner.CornerRadius = UDim.new(0, 14)
 	rowCorner.Parent = row
 	row.Parent = shopPanel
+	-- Item picture beside the name
+	local iconBox = Instance.new("Frame")
+	iconBox.Name = "ItemPicture"
+	iconBox.Position = UDim2.fromOffset(14, 16)
+	iconBox.Size = UDim2.fromOffset(90, 96)
+	iconBox.BackgroundColor3 = Color3.fromRGB(30, 30, 65)
+	local iconCorner = Instance.new("UICorner")
+	iconCorner.CornerRadius = UDim.new(0, 12)
+	iconCorner.Parent = iconBox
+	iconBox.Parent = row
+	if item == "carpet" then
+		local stripeColors = {
+			Color3.fromRGB(255, 80, 80),
+			Color3.fromRGB(255, 165, 0),
+			Color3.fromRGB(255, 230, 0),
+			Color3.fromRGB(80, 255, 120),
+			Color3.fromRGB(80, 160, 255),
+			Color3.fromRGB(180, 100, 255),
+		}
+		for i, color in ipairs(stripeColors) do
+			local stripe = Instance.new("Frame")
+			stripe.Position = UDim2.fromOffset(10, 18 + i * 10)
+			stripe.Size = UDim2.fromOffset(70, 9)
+			stripe.BackgroundColor3 = color
+			stripe.BorderSizePixel = 0
+			stripe.Rotation = -8
+			stripe.Parent = iconBox
+		end
+		local sparkle = Instance.new("TextLabel")
+		sparkle.Position = UDim2.fromOffset(58, 2)
+		sparkle.Size = UDim2.fromOffset(30, 30)
+		sparkle.BackgroundTransparency = 1
+		sparkle.Text = "✦"
+		sparkle.TextSize = 26
+		sparkle.TextColor3 = Color3.fromRGB(255, 240, 150)
+		sparkle.Font = Enum.Font.GothamBlack
+		sparkle.Parent = iconBox
+	else
+		local ringColors = {
+			Color3.fromRGB(60, 255, 140),
+			Color3.fromRGB(0, 220, 255),
+			Color3.fromRGB(60, 255, 140),
+			Color3.fromRGB(0, 220, 255),
+		}
+		for i, color in ipairs(ringColors) do
+			local ringSize = 78 - i * 15
+			local ring = Instance.new("Frame")
+			ring.Position = UDim2.fromOffset(45 - ringSize / 2, 48 - ringSize / 2)
+			ring.Size = UDim2.fromOffset(ringSize, ringSize)
+			ring.BackgroundTransparency = 1
+			local ringCorner = Instance.new("UICorner")
+			ringCorner.CornerRadius = UDim.new(1, 0)
+			ringCorner.Parent = ring
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = color
+			stroke.Thickness = 7
+			stroke.Parent = ring
+			ring.Parent = iconBox
+		end
+		local bolt = Instance.new("TextLabel")
+		bolt.Position = UDim2.fromOffset(30, 30)
+		bolt.Size = UDim2.fromOffset(30, 36)
+		bolt.BackgroundTransparency = 1
+		bolt.Text = "⚡"
+		bolt.TextSize = 30
+		bolt.TextColor3 = Color3.fromRGB(255, 240, 120)
+		bolt.Font = Enum.Font.GothamBlack
+		bolt.Parent = iconBox
+	end
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Position = UDim2.fromOffset(16, 10)
-	nameLabel.Size = UDim2.fromOffset(260, 36)
+	nameLabel.Position = UDim2.fromOffset(118, 10)
+	nameLabel.Size = UDim2.fromOffset(162, 52)
+	nameLabel.TextWrapped = true
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = title
 	nameLabel.Font = Enum.Font.GothamBlack
@@ -182,8 +252,8 @@ local function makeShopRow(yOffset, title, description, priceText, item, ownedAt
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.Parent = row
 	local descLabel = Instance.new("TextLabel")
-	descLabel.Position = UDim2.fromOffset(16, 50)
-	descLabel.Size = UDim2.fromOffset(260, 64)
+	descLabel.Position = UDim2.fromOffset(118, 64)
+	descLabel.Size = UDim2.fromOffset(162, 60)
 	descLabel.BackgroundTransparency = 1
 	descLabel.Text = description
 	descLabel.Font = Enum.Font.Gotham
