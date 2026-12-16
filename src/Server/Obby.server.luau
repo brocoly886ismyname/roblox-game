@@ -1,5 +1,5 @@
--- Neon Sky Tower Obby
--- A 100-level obstacle tower spiralling up into the sky.
+-- Rainbow Mountain Obby
+-- A 100-level obstacle course switchbacking up a giant mountain.
 -- 10 themed zones, a new gimmick every level, checkpoints every level,
 -- a Magic Shop (rainbow flying carpet + speed coil) and calm music.
 
@@ -160,10 +160,15 @@ colorCorrection.Parent = Lighting
 
 -- ===== Tower geometry =====
 local function stagePosition(stage)
-	local angle = (stage - 1) * 0.62
-	local radius = 68 - 22 * ((stage - 1) / (TOTAL_STAGES - 1)) + 7 * math.sin(stage * 0.35)
-	local y = START_Y + (stage - 1) * HEIGHT_PER_STAGE
-	return Vector3.new(math.cos(angle) * radius, y, math.sin(angle) * radius), angle, radius
+	-- Switchback path: 10 levels per row, direction flips each row,
+	-- climbing higher and higher up the mountain.
+	local row = math.floor((stage - 1) / 10)
+	local col = (stage - 1) % 10
+	local direction = (row % 2 == 0) and 1 or -1
+	local x = direction * (-153 + col * 34)
+	local z = row * 44 - 198
+	local y = START_Y + (stage - 1) * 3.1
+	return Vector3.new(x, y, z), row, col
 end
 
 local function facingCFrame(position, target)
@@ -174,30 +179,50 @@ local function facingCFrame(position, target)
 	return CFrame.lookAt(position, flatTarget)
 end
 
--- Central tower pillar with glowing rings
-local topY = START_Y + TOTAL_STAGES * HEIGHT_PER_STAGE
-local pillar = makePart(
-	"TowerPillar",
-	Vector3.new(topY + 40, 17, 17),
-	CFrame.new(0, topY / 2, 0) * CFrame.Angles(0, 0, math.rad(90)),
-	Color3.fromRGB(105, 110, 165),
+-- Giant mountain backdrop behind the switchback path
+local mountain = makePart(
+	"Mountain",
+	Vector3.new(620, 460, 340),
+	CFrame.new(0, 95, 430),
+	Color3.fromRGB(100, 118, 168),
 	Enum.Material.Slate
 )
-pillar.Shape = Enum.PartType.Cylinder
-pillar.CanCollide = false
+mountain.Shape = Enum.PartType.Ball
+mountain.CanCollide = false
+local snowCap = makePart(
+	"MountainSnow",
+	Vector3.new(230, 150, 190),
+	CFrame.new(0, 285, 415),
+	Color3.fromRGB(255, 255, 255),
+	Enum.Material.SmoothPlastic
+)
+snowCap.Shape = Enum.PartType.Ball
+snowCap.CanCollide = false
+for i = 1, 8 do
+	local sideMountain = makePart(
+		"SideMountain",
+		Vector3.new(240, 210 + (i % 3) * 60, 200),
+		CFrame.new(-420 + i * 105, 55, 330 + (i % 2) * 90),
+		Color3.fromRGB(110, 128, 178),
+		Enum.Material.Slate
+	)
+	sideMountain.Shape = Enum.PartType.Ball
+	sideMountain.CanCollide = false
+end
+-- Glowing zone gates at the start of each row
 for zone = 1, 10 do
-	local ringY = START_Y + (zone - 1) * 10 * HEIGHT_PER_STAGE
-	for step = 0, 23 do
-		local angle = math.rad(step * 15)
-		local segment = makePart(
-			"TowerRing",
-			Vector3.new(3.2, 1.6, 1.6),
-			CFrame.new(math.cos(angle) * 13, ringY, math.sin(angle) * 13)
-				* CFrame.Angles(0, -angle, 0),
+	local gateY = START_Y + (zone - 1) * 31
+	local gateZ = (zone - 1) * 44 - 198
+	local gateX = ((zone - 1) % 2 == 0) and -175 or 175
+	for _, yOffset in ipairs({ 0, 14 }) do
+		local beam = makePart(
+			"ZoneGate",
+			Vector3.new(2, 2, 30),
+			CFrame.new(gateX, gateY + 6 + yOffset, gateZ),
 			zoneColors[zone],
 			Enum.Material.Neon
 		)
-		segment.CanCollide = false
+		beam.CanCollide = false
 	end
 end
 
@@ -234,7 +259,7 @@ moon.CanCollide = false
 -- Floating islands, clouds and stars all the way up
 for i = 1, 42 do
 	local angle = i * 2.4
-	local radius = 115 + (i % 4) * 26
+	local radius = 265 + (i % 4) * 35
 	local islandY = 10 + i * (topY / 42)
 	local islandPos = Vector3.new(math.cos(angle) * radius, islandY, math.sin(angle) * radius)
 	local island = makePart(
@@ -284,7 +309,7 @@ for i = 1, 42 do
 end
 for i = 1, 70 do
 	local angle = i * 1.7
-	local radius = 85 + (i % 5) * 22
+	local radius = 235 + (i % 5) * 30
 	local cloud = makePart(
 		"Cloud",
 		Vector3.new(20, 4, 12),
@@ -301,7 +326,7 @@ for i = 1, 60 do
 	local star = makePart(
 		"Star",
 		Vector3.new(1.4, 1.4, 1.4),
-		CFrame.new(math.cos(angle) * 150, topY * 0.55 + i * 6, math.sin(angle) * 150)
+		CFrame.new(math.cos(angle) * 300, topY * 0.55 + i * 6, math.sin(angle) * 300)
 			* CFrame.Angles(math.rad(45), math.rad(45), 0),
 		zoneColors[(i % 10) + 1],
 		Enum.Material.Neon
@@ -312,9 +337,10 @@ end
 -- ===== Checkpoints and gimmicks =====
 local function makeCheckpoint(stage, position, nextPosition)
 	local color = stageColor(stage)
+	local checkpointSize = 12 - 4 * ((stage - 1) / (TOTAL_STAGES - 1))
 	makePart(
 		"Checkpoint" .. stage,
-		Vector3.new(11, 1, 11),
+		Vector3.new(checkpointSize, 1, checkpointSize),
 		facingCFrame(position, nextPosition),
 		color,
 		Enum.Material.SmoothPlastic
@@ -421,13 +447,9 @@ for stage = 1, TOTAL_STAGES + 1 do
 	if stage <= TOTAL_STAGES then
 		positions[stage] = stagePosition(stage)
 	else
-		-- Finish platform continues the spiral one step past level 100
-		local angle = TOTAL_STAGES * 0.62
-		positions[stage] = Vector3.new(
-			math.cos(angle) * 44,
-			START_Y + TOTAL_STAGES * HEIGHT_PER_STAGE,
-			math.sin(angle) * 44
-		)
+		local last = positions[TOTAL_STAGES]
+		local prev = positions[TOTAL_STAGES - 1]
+		positions[stage] = last + (last - prev) + Vector3.new(0, 2, 0)
 	end
 end
 
@@ -443,7 +465,7 @@ local startIsland = makePart(
 startIsland.CanCollide = true
 makeSign(
 	startPos + Vector3.new(0, 13, 0),
-	"NEON SKY TOWER\n100 levels to the crown!",
+	"RAINBOW MOUNTAIN OBBY\n100 levels to the crown!",
 	Color3.fromRGB(0, 200, 255),
 	420
 )
@@ -471,7 +493,7 @@ for stage = 1, TOTAL_STAGES do
 
 	local gimmick = stage % 10
 	local difficulty = (stage - 1) / (TOTAL_STAGES - 1)
-	local baseSize = 7.2 - 4 * difficulty
+	local baseSize = 7.5 - 4.6 * difficulty
 	local direction = (to - from)
 	local flatDirection = Vector3.new(direction.X, 0, direction.Z).Unit
 	local sideDirection = Vector3.new(-flatDirection.Z, 0, flatDirection.X)
@@ -915,4 +937,4 @@ task.spawn(function()
 	end
 end)
 
-print("Neon Sky Tower Obby loaded: " .. TOTAL_STAGES .. " levels")
+print("Rainbow Mountain Obby loaded: " .. TOTAL_STAGES .. " levels")
